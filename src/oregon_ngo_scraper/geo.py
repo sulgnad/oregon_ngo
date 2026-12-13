@@ -195,6 +195,30 @@ COOS_CITIES: frozenset[str] = frozenset(
 )
 
 
+# Linn County. Mill City, Gates and Idanha straddle the Linn-Marion line and are
+# omitted; Foster, Holley and Peoria are omitted because matching is by word
+# and all three are common street or lake names.
+LINN_CITIES: frozenset[str] = frozenset(
+    {
+        "albany",
+        "lebanon",
+        "sweet home",
+        "harrisburg",
+        "brownsville",
+        "scio",
+        "tangent",
+        "millersburg",
+        "halsey",
+        "shedd",
+        "lyons",
+        "sodaville",
+        "waterloo",
+        "crawfordsville",
+        "cascadia",
+    }
+)
+
+
 #: County (lowercase) -> its known communities (lowercase). The single source of
 #: truth for city<->county lookups; add a county here to collect for it.
 COUNTY_CITIES: dict[str, frozenset[str]] = {
@@ -205,6 +229,7 @@ COUNTY_CITIES: dict[str, frozenset[str]] = {
     "columbia": COLUMBIA_CITIES,
     "coos": COOS_CITIES,
     "jefferson": JEFFERSON_CITIES,
+    "linn": LINN_CITIES,
     "tillamook": TILLAMOOK_CITIES,
 }
 

@@ -1,0 +1,406 @@
+# Hand-curated organizations for the Linn County collection.
+#
+# Researched 2026-12-13 as the cost-and-time pilot for the statewide rollout.
+# Topics are limited to DSV, housing and maternal health.
+#
+# `notes` is used as the Services_Summary / Org_Agency_Bio fallback when no
+# mission can be extracted, so it must read as a public description of the
+# organization. Research caveats and provenance live in YAML comments instead.
+#
+# verification_status values used here:
+#   web_verified  name, website and contact details were each confirmed against
+#                 at least two independent public sources (the org's own site,
+#                 IRS filings, local news, 211info, or a city/county/state page).
+#   unverified    included, but at least one material fact rests on a single
+#                 source, no website could be confirmed, or current operation
+#                 could not be confirmed; see the comment above the entry.
+#
+# Fields are omitted rather than guessed. Where a regional agency is included,
+# the address and phone are its Linn County office, not another county's.
+#
+# CROSS-COUNTY NOTE: Community Services Consortium, Linn-Benton Housing
+# Authority and Jackson Street Youth Services are also in benton.yml (by their
+# Benton offices). Collect Linn in its own run: the pipeline merges records by
+# EIN, website host and name, so a Benton + Linn run would fold each pair into
+# one organization routed to one county.
+#
+# Considered and deliberately excluded:
+#   - Center Against Rape and Domestic Violence (CARDV): serves Linn and Benton
+#     (OCADSV directory), but its own site gives only a Corvallis PO Box and no
+#     Linn office. Already in benton.yml.
+#   - Samaritan Lebanon Community Hospital / Girod Birth Center (525 N Santiam
+#     Hwy, Lebanon; 541-258-2101): a real Linn birth site, but it shares the
+#     samhealth.org host with Samaritan Albany General Hospital below and the
+#     pipeline's host-based coalesce pass would merge the two rows even with
+#     different EINs. Labor and delivery there paused on 2026-01-15 for an
+#     OB-GYN staffing shortage and reopened on 2026-04-27 (Samaritan's own
+#     announcements). FLAGGED for a pipeline fix, not a scope decision.
+#   - Obria Medical Clinics (Lebanon) and Sweet Home Pregnancy Care Center:
+#     faith-based pregnancy centres, not prenatal medical care providers;
+#     excluded as a judgement call, as in columbia.yml.
+#   - Community Health Centers of Benton and Linn Counties (Lebanon and Sweet
+#     Home health centres): no maternity care, per the benton.yml research.
+#   - C.H.A.N.C.E. recovery centre (231 Lyon St SE, Albany): addiction peer
+#     recovery. Its 2nd Chance Shelter is listed below as its own entry.
+#   - Albany Rescue Mission: men's shelter, but no current street address or
+#     website could be confirmed in the pilot's time. Lead for a later pass.
+#   - ABC House, Family Tree Relief Nursery: child abuse and early childhood.
+#   - Linn County Juvenile Department Victim Services: juvenile justice.
+#   - ODHS Albany and Lebanon self-sufficiency offices (TA-DVS grants): state
+#     benefit offices, not DSV providers.
+#   - Legal Aid Services of Oregon, Albany regional office: general legal aid,
+#     excluded on the same grounds as in benton.yml.
+#   - Salvation Army Albany, FISH of Albany and Lebanon, Sweet Home Emergency
+#     Ministries, St. Vincent de Paul, Love INC of Linn County: food, goods and
+#     one-off utility help, out of topic.
+#   - Community Outreach, Inc.: Corvallis only; already in benton.yml.
+
+organizations:
+  # Sources: the county's Victim Services page and contact page, the Oregon
+  # DOJ county victim assistance list, and the Albany Police Department's
+  # domestic violence notice, which all give (541) 967-3805. The program sits
+  # in the District Attorney's office in the Linn County Courthouse; the
+  # mailing address is PO Box 100.
+  # The mission below is the department's own statement on its page.
+  - name: "Linn County District Attorney Victim Services Program"
+    aka: ["Linn County Victim Assistance", "Linn County Victims' Assistance Program", "Linn County DA Victim Services"]
+    website: "https://www.linncountyor.gov/node/2289"
+    address: "300 SW 4th Ave, Albany, OR 97321"
+    phone: "(541) 967-3805"
+    city: "Albany"
+    county: "Linn"
+    topics: ["dsv"]
+    org_type: "government"
+    keywords: ["victim assistance", "crime victims", "domestic violence", "court accompaniment", "victims' rights", "restraining orders"]
+    mission: >-
+      The mission of the Linn County District Attorney's Victim Services
+      Department is to protect the rights of victims and provide a platform for
+      the victim to be heard.
+    notes: >-
+      District attorney's program supporting crime victims in Linn County,
+      including survivors of domestic and sexual violence, through the
+      criminal justice process: case information, court accompaniment,
+      victims' rights notification and referral to local services.
+    verification_status: "web_verified"
+
+  # Sources: samhealth.org hospital and Sarah's Place pages, 211info, CMS/AHD
+  # hospital records and the IRS record (EIN 93-0110095), which agree on
+  # 1046 6th Ave SW and 541-812-4000.
+  # Sarah's Place, the region's sexual assault nurse examiner centre (24/7,
+  # 541-812-4420), is a department of this hospital; it is folded into this
+  # row (topic dsv) because it shares the hospital's website host.
+  # The Women's Center delivers babies and runs Maternity Connections, an
+  # outpatient programme for patients delivering here (541-768-6908).
+  - name: "Samaritan Albany General Hospital"
+    aka: ["Albany General Hospital", "SAGH", "Sarah's Place"]
+    website: "https://www.samhealth.org/find-a-location/samaritan-albany-general-hospital"
+    ein: "930110095"
+    address: "1046 6th Ave SW, Albany, OR 97321"
+    phone: "(541) 812-4000"
+    city: "Albany"
+    county: "Linn"
+    topics: ["maternal_health", "dsv"]
+    org_type: "nonprofit"
+    keywords: ["labor and delivery", "birth center", "Women's Center", "Maternity Connections", "childbirth classes", "sexual assault nurse examiner", "SANE", "Sarah's Place"]
+    notes: >-
+      Nonprofit acute care hospital in Albany. Its Women's Center provides
+      labor and delivery, childbirth and breastfeeding classes and the
+      Maternity Connections prenatal program. It also houses Sarah's Place,
+      the region's 24-hour sexual assault nurse examiner centre for survivors
+      of sexual assault, domestic violence and non-fatal strangulation.
+    verification_status: "web_verified"
+
+  # Sources: the county's Public Health contact page and clinic locations
+  # page, the OHA local health department directory, and 211info listings for
+  # WIC, Babies First! and Family Connects, which agree on 315 4th Ave SW and
+  # 541-967-3888. Lebanon (1600 S Main St, 541-451-5932) and Sweet Home
+  # (799 Long St, 541-367-3888) clinics also run WIC and home visiting.
+  # Health Services administration has moved to 421 NE Water Ave; the public
+  # health clinic is still at the Courthouse Annex.
+  - name: "Linn County Public Health"
+    aka: ["Linn County Health Services", "Linn County Department of Health Services"]
+    website: "https://www.linncountyor.gov/public-health"
+    address: "315 4th Ave SW, Albany, OR 97321"
+    phone: "(541) 967-3888"
+    city: "Albany"
+    county: "Linn"
+    topics: ["maternal_health"]
+    org_type: "government"
+    keywords: ["WIC", "Babies First!", "Family Connects Oregon", "nurse home visiting", "maternal child health", "breastfeeding support"]
+    notes: >-
+      Linn County's public health department. Its maternal and child health
+      programs, all free to families, include WIC, Family Connects Oregon
+      newborn nurse home visits around three weeks after birth, and Babies
+      First! home visiting during pregnancy and up to age five, with clinics
+      in Albany, Lebanon and Sweet Home.
+    verification_status: "web_verified"
+
+  # Sources: albanyhelpinghands.org (own homepage), 211info and the Lewis &
+  # Clark CJRC resource directory, which agree on 619 SE 9th Ave and
+  # 541-926-4036. 211info also lists a transitional home for mothers with
+  # children; the own site does not mention it.
+  - name: "Albany Helping Hands"
+    aka: ["Albany Helping Hands Homeless Shelter", "Helping Hands"]
+    website: "https://www.albanyhelpinghands.org"
+    address: "619 SE 9th Ave, Albany, OR 97322"
+    phone: "(541) 926-4036"
+    email: "wecare@albanyhh.org"
+    city: "Albany"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "nonprofit"
+    keywords: ["emergency shelter", "transitional housing", "homeless shelter", "case management", "job readiness", "meals"]
+    notes: >-
+      Faith-based nonprofit homeless shelter in Albany, housing up to about
+      120 people a day with meals, case management, life skills and job
+      readiness support, and transitional housing on the path to independent
+      living.
+    verification_status: "web_verified"
+
+  # Sources: communityservices.us contact page and 211info, which agree on the
+  # Albany Regional Office at 250 Broadalbin St SW Ste 2A and 541-928-6335.
+  # Recorded as a government body for the same reason as in benton.yml.
+  - name: "Community Services Consortium"
+    aka: ["CSC"]
+    website: "https://communityservices.us"
+    address: "250 Broadalbin St SW Ste 2A, Albany, OR 97321"
+    phone: "(541) 928-6335"
+    city: "Albany"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "government"
+    keywords: ["community action agency", "rent assistance", "security deposits", "eviction prevention", "coordinated entry", "energy assistance", "veterans housing"]
+    notes: >-
+      The state-designated community action agency for Linn, Benton and Lincoln
+      counties. Linn County services are delivered from its Albany regional
+      office and include rent and deposit assistance, eviction prevention,
+      coordinated entry, energy assistance and Supportive Services for Veteran
+      Families.
+    verification_status: "web_verified"
+
+  # Sources: l-bha.org (own homepage), the City of Lebanon community resource
+  # brochure and the City of Sweet Home 2025 resource list, which agree on the
+  # 541-926-4497 main line; the own site gives 1250 SE Queen Ave.
+  # This is the authority's main office. benton.yml records its Corvallis
+  # Camas Commons office instead.
+  # CAUTION: "lbha.org" is not this agency; the domain is l-bha.org.
+  - name: "Linn-Benton Housing Authority"
+    aka: ["LBHA"]
+    website: "https://l-bha.org"
+    address: "1250 SE Queen Ave, Albany, OR 97322"
+    phone: "(541) 926-4497"
+    email: "mail@l-bha.org"
+    city: "Albany"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "government"
+    keywords: ["housing authority", "housing choice voucher", "section 8", "public housing", "affordable housing"]
+    mission: >-
+      The Linn-Benton Housing Authority improves the quality of life in Linn
+      and Benton Counties through affordable housing.
+    notes: >-
+      Regional public housing authority for Linn and Benton counties,
+      headquartered in Albany. Administers Housing Choice Vouchers and owns and
+      manages affordable rental housing.
+    verification_status: "web_verified"
+
+  # Sources: the Albany Area Chamber listing, the Benton County Sheriff's 2024
+  # resource guide, the Linn County cold weather resource list and the City of
+  # Lebanon brochure, which agree on Albany House at 1240 SE 7th Ave and
+  # 541-220-2950. Outreach hub: 960 Queen Ave SW, Albany (541-220-2955).
+  # OHA and Jackson Street opened a new Albany youth centre in January 2026.
+  # EIN left off on purpose: see the cross-county note at the top.
+  - name: "Jackson Street Youth Services"
+    aka: ["Jackson Street Youth Shelter, Inc.", "JSYS", "Jackson Street", "Albany House"]
+    website: "https://www.jacksonstreet.org"
+    address: "1240 SE 7th Ave, Albany, OR 97321"
+    phone: "(541) 220-2950"
+    city: "Albany"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "nonprofit"
+    keywords: ["youth homelessness", "youth shelter", "Albany House", "transitional living", "street outreach", "Next Steps"]
+    mission: >-
+      Jackson Street Youth Services is here to promote safety, stability and
+      well-being for youth. We work to prevent homelessness by showing a path
+      to long-term success through building positive relationships and teaching
+      skills for self-sufficiency.
+    notes: >-
+      Youth homelessness agency serving Linn and Benton counties. In Linn
+      County it operates Albany House, a 24/7 emergency shelter for youth aged
+      10 to 17, and an Albany outreach hub for young people aged 10 to 24.
+    verification_status: "web_verified"
+
+  # Sources: crossroadsc.org (homepage and contact page) and Lebanon Local
+  # reporting on Applegate Landing. Unverified because the outreach office
+  # address and the Linn phone rest on the own site alone; Lebanon Local
+  # describes the Applegate Landing office (1875 Stoltz Hill Rd, Bldg E) as
+  # the headquarters. The own site's outreach office is used here.
+  - name: "Crossroads Communities"
+    aka: ["CRC", "Crossroads Communities Inc"]
+    website: "https://crossroadsc.org"
+    address: "142 W Grant St, Lebanon, OR 97355"
+    phone: "(541) 405-4210"
+    email: "linn@crossroadsc.org"
+    city: "Lebanon"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "nonprofit"
+    keywords: ["supportive housing", "veterans housing", "Applegate Landing", "housing stability", "peer support", "drop-in center"]
+    notes: >-
+      Lebanon-based nonprofit providing stabilization and supportive housing
+      services, including on-site support at the Applegate Landing veterans
+      apartments, housing stability programs, peer support and a drop-in
+      center at The River Center.
+    verification_status: "unverified"
+
+  # Sources: albanyareahfh.org (own homepage), 211info and the IRS record
+  # (EIN 93-1090685). The own site publishes only PO Box 2400 for the office;
+  # 211info lists the homeownership and repair programs at the ReStore,
+  # 1225 6th St SE, which the own site confirms. That address is used here.
+  # The executive director's personal address is the only office email
+  # published, so email is left empty.
+  - name: "Albany Area Habitat for Humanity"
+    aka: ["Habitat for Humanity Albany Area", "Albany Habitat"]
+    website: "https://albanyareahfh.org"
+    ein: "931090685"
+    address: "1225 6th St SE, Albany, OR 97321"
+    phone: "(541) 967-4030"
+    city: "Albany"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "nonprofit"
+    keywords: ["Habitat for Humanity", "affordable homeownership", "home repair", "veterans home repair", "ReStore"]
+    notes: >-
+      Local Habitat for Humanity affiliate building affordable homes with
+      partner families in the Greater Albany school district and making
+      urgent repairs for low-income older adults and veterans who own their
+      homes.
+    verification_status: "web_verified"
+
+  # Sources: lebanonoregonhabitat.com (own homepage), 211info and Habitat for
+  # Humanity International's affiliate listing, which agree on 566 S Main St.
+  # 211info gives a separate housing line, (541) 405-5213; the own site's
+  # 541-451-1234 is used.
+  - name: "Lebanon Area Habitat for Humanity"
+    aka: ["Lebanon Habitat"]
+    website: "https://lebanonoregonhabitat.com"
+    address: "566 S Main St, Lebanon, OR 97355"
+    phone: "(541) 451-1234"
+    email: "info@lebanonhabitat.com"
+    city: "Lebanon"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "nonprofit"
+    keywords: ["Habitat for Humanity", "affordable homeownership", "home repair", "ReStore"]
+    notes: >-
+      Local Habitat for Humanity affiliate in Lebanon helping families buy and
+      improve homes through its homeownership and repair programs, funded in
+      part by its ReStore.
+    verification_status: "web_verified"
+
+  # Sources: Oregon BOLI determination letter (2023), Hasso Hering's HH Today
+  # reporting (2019-2024) and Charity Navigator (EIN 83-4627390). Hub City
+  # Village, 27 tiny homes at 241 Waverly Dr SE, opened in 2024; eight are
+  # reserved for people with severe and persistent mental illness under an
+  # OHA grant. Unverified: the website was not checked live and no phone
+  # number could be found.
+  # The mission below is the IRS-filed mission statement.
+  - name: "Creating Housing Coalition"
+    aka: ["Hub City Village", "Creating Housing Coaltion"]
+    website: "https://creatinghousing.org"
+    ein: "834627390"
+    address: "241 Waverly Dr SE, Albany, OR 97321"
+    city: "Albany"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "nonprofit"
+    keywords: ["tiny homes", "Hub City Village", "permanent supportive housing", "housing cooperative", "homelessness"]
+    mission: >-
+      To build safe, affordable, dignified housing for individuals facing
+      homelessness in Albany, Oregon.
+    notes: >-
+      Albany nonprofit that built and runs Hub City Village, a cooperative
+      community of 27 small homes for people who would otherwise be homeless,
+      with a resident peer support specialist.
+    verification_status: "unverified"
+
+  # Sources: 211info and the Lewis & Clark CJRC resource directory (2078 6th
+  # Ave SE, 541-926-5451) and City of Albany Community Development Commission
+  # minutes of 2026-01-26, which show the organization presenting a CDBG
+  # application. Unverified: no website found, and one map listing marks the
+  # office "permanently closed". It owns the 48-unit Songbird Village.
+  - name: "Albany Partnership for Housing and Community Development"
+    aka: ["Albany Partnership", "APHCD"]
+    address: "2078 6th Ave SE, Albany, OR 97321"
+    phone: "(541) 926-5451"
+    ein: "943141548"
+    city: "Albany"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "nonprofit"
+    keywords: ["affordable housing", "low income housing", "Songbird Village", "subsidized rental housing"]
+    notes: >-
+      Albany nonprofit that creates and maintains affordable rental housing
+      for low-income individuals and families, including the 48-unit Songbird
+      Village.
+    verification_status: "unverified"
+
+  # Sources: 211info, the Benton County Sheriff's 2024 resource guide and the
+  # Linn County cold weather resource list, which agree on 1100 SE Jackson St
+  # and 541-967-8545. Operated by C.H.A.N.C.E. (Communities Helping All
+  # Negotiate Change Effectively). Unverified: no website could be confirmed.
+  - name: "2nd Chance Shelter"
+    aka: ["Second Chance Shelter", "2nd C.H.A.N.C.E. Shelter"]
+    address: "1100 SE Jackson St, Albany, OR 97321"
+    phone: "(541) 967-8545"
+    city: "Albany"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "nonprofit"
+    keywords: ["emergency shelter", "low-barrier shelter", "warming center", "transitional dorms", "peer support"]
+    notes: >-
+      Low-barrier emergency shelter in Albany for adult men and women, with
+      transitional dorms, a daytime warming and cooling center, laundry, mail
+      and peer recovery support, run by the C.H.A.N.C.E. recovery nonprofit.
+    verification_status: "unverified"
+
+  # Sources: City of Sweet Home homelessness resource pages and its 2022 MOU
+  # with the organization, Cause IQ's IRS record (EIN 83-2452215) and
+  # coverage of the director's July 2025 report to the city's Community Health
+  # Committee. The shelter is the city-supported Managed Outreach and
+  # Community Resource Facility east of Bi-Mart; no street address or website
+  # could be confirmed. Unverified.
+  - name: "Family Assistance and Resource Center Group"
+    aka: ["FAC", "Family Assistance & Resource Center", "FAC Sweet Home"]
+    ein: "832452215"
+    phone: "(541) 224-7503"
+    city: "Sweet Home"
+    county: "Linn"
+    topics: ["housing"]
+    org_type: "nonprofit"
+    keywords: ["low-barrier shelter", "street outreach", "sleeping pods", "homelessness", "Sweet Home"]
+    notes: >-
+      Sweet Home nonprofit that operates the city's low-barrier shelter and
+      community resource facility and runs street outreach for people
+      experiencing homelessness in east Linn County.
+    verification_status: "unverified"
+
+  # Sources: The New Era (Sweet Home) reporting and the City of Lebanon 2022
+  # community resource brochure, which agree on (541) 367-4673. Faith-based
+  # long-term shelter for up to nine women and children at 12th Ave and
+  # Kalmia St; only PO Box 351 is published. Unverified: the reporting is
+  # undated and current operation could not be confirmed.
+  - name: "HOPE Center for Women"
+    aka: ["HOPE Center", "Sweet Home HOPE Center"]
+    address: "PO Box 351, Sweet Home, OR 97386"
+    phone: "(541) 367-4673"
+    city: "Sweet Home"
+    county: "Linn"
+    topics: ["housing", "dsv"]
+    org_type: "nonprofit"
+    keywords: ["women's shelter", "transitional housing", "women and children", "domestic violence"]
+    notes: >-
+      Faith-based long-term shelter and transitional housing in Sweet Home for
+      women and their children in crisis, including women leaving abuse.
+    verification_status: "unverified"

@@ -23,8 +23,10 @@ from oregon_ngo_scraper import geo
         ("North Powder", None),
         ("Corvallis", "Benton"),
         ("Philomath", "Benton"),
-        # Albany is the Linn County seat; Linn is not enumerated.
-        ("Albany", None),
+        # Albany is the Linn County seat, not Benton.
+        ("Albany", "Linn"),
+        ("Sweet Home", "Linn"),
+        ("Lebanon", "Linn"),
         ("Oregon City", "Clackamas"),
         ("Lake Oswego", "Clackamas"),
         ("Happy Valley", "Clackamas"),
