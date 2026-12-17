@@ -203,7 +203,7 @@ TOPIC_TO_SERVICE_ID: dict[Topic, str] = {
 def service_rows() -> list[dict[str, str]]:
     """Every ``Service Table`` row, in key order."""
     return [
-        dict(zip(SERVICE_COLUMNS, row, strict=True)) for row in SERVICE_TAXONOMY
+        dict(zip(SERVICE_COLUMNS, row)) for row in SERVICE_TAXONOMY
     ]
 
 
