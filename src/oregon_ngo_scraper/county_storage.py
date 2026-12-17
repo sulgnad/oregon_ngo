@@ -7,6 +7,8 @@ county ``<slug>``::
     <slug>_snmp.csv                  flat Map Database sheet
     <slug>_snmp_organizations.csv    Organization table
     <slug>_snmp_locations.csv        Location table
+    <slug>_snmp_services.csv         Service table (the fixed taxonomy)
+    <slug>_snmp_service_at_location.csv  Service at Location table
     <slug>_snmp.jsonl                full-payload sidecar
 
 Implements the ``Storage`` protocol, so it drops into the pipeline unchanged.
@@ -43,6 +45,8 @@ def county_paths(output_dir: Path, county: str) -> dict[str, Path]:
         "flat": output_dir / f"{stem}.csv",
         "organizations": output_dir / f"{stem}_organizations.csv",
         "locations": output_dir / f"{stem}_locations.csv",
+        "services": output_dir / f"{stem}_services.csv",
+        "service_at_location": output_dir / f"{stem}_service_at_location.csv",
         "jsonl": output_dir / f"{stem}.jsonl",
     }
 
@@ -88,6 +92,8 @@ class CountySplitStorage:
                 jsonl_path=paths["jsonl"],
                 organization_table_path=paths["organizations"],
                 location_table_path=paths["locations"],
+                service_table_path=paths["services"],
+                service_at_location_table_path=paths["service_at_location"],
             )
         self.unrouted: list[Organization] = []
 

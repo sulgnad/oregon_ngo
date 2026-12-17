@@ -36,6 +36,7 @@ NAMESPACE = uuid.uuid5(uuid.NAMESPACE_DNS, "snmp.oregon-ngo-scraper.invalid")
 #: ever hashing to the same GUID.
 ORGANIZATION_NAMESPACE = uuid.uuid5(NAMESPACE, "organization")
 LOCATION_NAMESPACE = uuid.uuid5(NAMESPACE, "location")
+SERVICE_AT_LOCATION_NAMESPACE = uuid.uuid5(NAMESPACE, "service_at_location")
 
 _NOISE_RE = re.compile(r"[^a-z0-9]+")
 
@@ -74,3 +75,12 @@ def organization_id(org: Organization) -> str:
 
 def location_id(org: Organization) -> str:
     return str(uuid.uuid5(LOCATION_NAMESPACE, location_key(org)))
+
+
+def service_at_location_id(org: Organization, service_id: str) -> str:
+    """GUID for one service offered at the organization's primary location.
+
+    Derived from the location key plus the Service Table key, so it is stable
+    across runs and changes only if the location or the service does.
+    """
+    return str(uuid.uuid5(SERVICE_AT_LOCATION_NAMESPACE, f"{location_key(org)}|{service_id}"))

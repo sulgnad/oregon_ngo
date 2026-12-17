@@ -4,8 +4,9 @@ Implements the same ``Storage`` protocol as :class:`~.storage.CsvStorage`, so
 the pipeline can swap between the project's native 15-column format and this
 28-column export without any other change.
 
-Optionally also writes the workbook's normalized ``Organization`` and
-``Location`` tables (see :mod:`.relational`). All three files are produced
+Optionally also writes the workbook's normalized ``Organization``,
+``Location``, ``Service`` and ``Service at Location`` tables (see
+:mod:`.relational`). All the files are produced
 from one set of merged records in a single ``flush``, which is the point of
 putting them here rather than in a second backend: the flat sheet and the
 relational tables cannot drift apart or disagree about an ID.
@@ -29,8 +30,12 @@ from .models import Organization
 from .relational import (
     LOCATION_COLUMNS,
     ORGANIZATION_COLUMNS,
+    SERVICE_AT_LOCATION_COLUMNS,
+    SERVICE_COLUMNS,
+    service_rows,
     to_location_row,
     to_organization_row,
+    to_service_at_location_rows,
 )
 from .snmp import SNMP_OUTPUT_COLUMNS, to_row
 
@@ -50,6 +55,8 @@ class SnmpCsvStorage:
         jsonl_path: Path | None = None,
         organization_table_path: Path | None = None,
         location_table_path: Path | None = None,
+        service_table_path: Path | None = None,
+        service_at_location_table_path: Path | None = None,
     ) -> None:
         self._csv_path = Path(csv_path)
         self._jsonl_path = Path(jsonl_path) if jsonl_path else None
@@ -58,6 +65,14 @@ class SnmpCsvStorage:
         )
         self._location_table_path = (
             Path(location_table_path) if location_table_path else None
+        )
+        self._service_table_path = (
+            Path(service_table_path) if service_table_path else None
+        )
+        self._service_at_location_table_path = (
+            Path(service_at_location_table_path)
+            if service_at_location_table_path
+            else None
         )
         self._records: dict[str, Organization] = {}
 
@@ -73,6 +88,11 @@ class SnmpCsvStorage:
         self._write(self._csv_path, self._write_csv)
         self._write(self._organization_table_path, self._write_organization_table)
         self._write(self._location_table_path, self._write_location_table)
+        self._write(self._service_table_path, self._write_service_table)
+        self._write(
+            self._service_at_location_table_path,
+            self._write_service_at_location_table,
+        )
         self._write(self._jsonl_path, self._write_jsonl)
 
     def _write(self, path: Path | None, write) -> None:
@@ -92,6 +112,17 @@ class SnmpCsvStorage:
 
     def _write_location_table(self, handle) -> None:
         self._write_table(handle, LOCATION_COLUMNS, to_location_row)
+
+    def _write_service_table(self, handle) -> None:
+        writer = csv.DictWriter(handle, fieldnames=SERVICE_COLUMNS)
+        writer.writeheader()
+        writer.writerows(service_rows())
+
+    def _write_service_at_location_table(self, handle) -> None:
+        writer = csv.DictWriter(handle, fieldnames=SERVICE_AT_LOCATION_COLUMNS)
+        writer.writeheader()
+        for org in self._sorted():
+            writer.writerows(to_service_at_location_rows(org))
 
     def _write_table(self, handle, columns, to_row_fn) -> None:
         writer = csv.DictWriter(handle, fieldnames=columns)

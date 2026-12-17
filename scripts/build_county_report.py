@@ -12,6 +12,8 @@ written by ``collect-counties``) and its seed file, and writes:
     <stem>_snmp.csv                 flat Map Database rows for all the counties
     <stem>_snmp_organizations.csv   Organization table rows
     <stem>_snmp_locations.csv       Location table rows
+    <stem>_snmp_services.csv        Service table (the fixed taxonomy)
+    <stem>_snmp_service_at_location.csv  Service at Location rows
     <stem>_validation.csv           one row per organization: sources, gaps, flags
     <stem>_report.md                human-readable summary
 
@@ -51,6 +53,7 @@ DEFAULT_STEM = "focus_counties"
 DEFAULT_OUTPUT_DIR = ROOT / "data" / "output"
 SEEDS_DIR = ROOT / "data" / "seeds"
 WORKBOOK = Path.home() / "Downloads" / "SNMP_Main.xlsx"
+_SERVICE_IDS = frozenset(row[0] for row in relational.SERVICE_TAXONOMY)
 
 #: The five fields a row needs to be useful to someone looking for help.
 CORE_FIELDS: dict[str, str] = {
@@ -104,6 +107,7 @@ class Record:
     org: dict[str, str]
     loc: dict[str, str]
     payload: dict
+    sal: list[dict[str, str]]
     seed: dict
     notes: list[tuple[str, str]] = field(default_factory=list)
     reproduces: bool = False
@@ -216,6 +220,15 @@ def load_county(county: str, output_dir: Path) -> tuple[list[Record], dict[str, 
     flat_header, flat_rows = _read_csv(paths["flat"])
     org_header, org_rows = _read_csv(paths["organizations"])
     loc_header, loc_rows = _read_csv(paths["locations"])
+    # Older collections predate the service tables; treat the file as optional.
+    if paths["service_at_location"].exists():
+        sal_header, sal_rows = _read_csv(paths["service_at_location"])
+    else:
+        sal_header, sal_rows = list(relational.SERVICE_AT_LOCATION_COLUMNS), []
+    has_sal = paths["service_at_location"].exists()
+    sal_by_loc: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for sal in sal_rows:
+        sal_by_loc[sal["location_id"]].append(sal)
     payloads = {p["name"]: p for p in _read_jsonl(paths["jsonl"])}
     seeds, notes = _load_seeds(county)
     orgs_by_id = {r["organization_id"]: r for r in org_rows}
@@ -227,6 +240,7 @@ def load_county(county: str, output_dir: Path) -> tuple[list[Record], dict[str, 
         payload = payloads.get(name, {})
         org_row = orgs_by_id.get(row["Organization_ID"], {})
         loc_row = locs_by_id.get(row["Location_ID"], {})
+        sal_for_loc = sal_by_loc.get(row["Location_ID"], [])
         reproduces = False
         if payload:
             model = _org_from_payload(payload)
@@ -234,9 +248,11 @@ def load_county(county: str, output_dir: Path) -> tuple[list[Record], dict[str, 
                 snmp.to_row(model) == row
                 and relational.to_organization_row(model) == org_row
                 and relational.to_location_row(model) == loc_row
+                and (not has_sal or relational.to_service_at_location_rows(model) == sal_for_loc)
             )
         records.append(
-            Record(county, row, org_row, loc_row, payload, seeds.get(name, {}), notes.get(name, []), reproduces)
+            Record(county, row, org_row, loc_row, payload, sal_for_loc, seeds.get(name, {}), notes.get(name, []),
+                   reproduces)
         )
 
     meta = {
@@ -244,6 +260,13 @@ def load_county(county: str, output_dir: Path) -> tuple[list[Record], dict[str, 
             flat_header == list(snmp.SNMP_OUTPUT_COLUMNS)
             and org_header == list(relational.ORGANIZATION_COLUMNS)
             and loc_header == list(relational.LOCATION_COLUMNS)
+            and sal_header == list(relational.SERVICE_AT_LOCATION_COLUMNS)
+        ),
+        "has_sal": has_sal,
+        "sal_orphans": sum(
+            1
+            for r in sal_rows
+            if r["location_id"] not in locs_by_id or r["service_id"] not in _SERVICE_IDS
         ),
         "counts_ok": len({len(flat_rows), len(org_rows), len(loc_rows), len(payloads)}) == 1,
         "seeded": sum(1 for r in records if r.seed),
@@ -299,6 +322,11 @@ def _workbook_headers_match() -> str:
         header("Map Database") == snmp.SNMP_COLUMNS
         and header("Organization Table") == relational.ORGANIZATION_COLUMNS
         and header("(Main) Location Table") == relational.LOCATION_COLUMNS
+        # The service sheets are checked when the workbook has them.
+        and ("Service Table" not in book.sheetnames
+             or header("Service Table") == relational.SERVICE_COLUMNS)
+        and ("Service at Location" not in book.sheetnames
+             or header("Service at Location") == relational.SERVICE_AT_LOCATION_COLUMNS)
     )
     return "yes" if ok else "NO"
 
@@ -416,6 +444,11 @@ def render_report(
     add(f"| `{stem}_snmp.csv` | {len(records)} rows in the Map Database layout: the 28 sheet columns plus Organization_ID and Location_ID |")
     add(f"| `{stem}_snmp_organizations.csv` | Organization table, workbook layout |")
     add(f"| `{stem}_snmp_locations.csv` | Location table, workbook layout |")
+    add(f"| `{stem}_snmp_services.csv` | Service table: the fixed list of {len(relational.SERVICE_TAXONOMY)} services |")
+    sal_total = sum(len(r.sal) for r in records)
+    add(f"| `{stem}_snmp_service_at_location.csv` | {sal_total} Service at Location rows: one per service at each "
+        "location. DSV maps to Domestic Violence Services, housing to Housing & Shelter Assistance, maternal health "
+        "to Medical Care. Eligibility, application, fees and interpretation are left for manual entry |")
     add(f"| `{stem}_validation.csv` | One row per organization: where each value came from, gaps and flags |")
     add("")
     add("All files are in `data/output/`, next to this report.")
@@ -575,6 +608,20 @@ def build(counties: list[str], output_dir: Path, stem: str, check_urls: bool) ->
          all(r.reproduces for r in records), f"{sum(r.reproduces for r in records)}/{len(records)}"),
         ("Organizations listed in more than one county", None, str(shared_orgs)),
     ]
+    sal_ids = [s["service_at_location_id"] for r in records for s in r.sal]
+    if all(m["has_sal"] for m in metas.values()):
+        checks += [
+            ("Every service-at-location row points to an existing location and service",
+             all(m["sal_orphans"] == 0 for m in metas.values()), ""),
+            ("Service_at_location IDs are unique UUIDv5",
+             len(set(sal_ids)) == len(sal_ids) and all(uuid.UUID(i).version == 5 for i in sal_ids), ""),
+            ("Every location offers at least one service", all(r.sal for r in records),
+             f"{sum(1 for r in records if r.sal)}/{len(records)}"),
+        ]
+    else:
+        missing = [c for c, m in metas.items() if not m["has_sal"]]
+        checks.append(("Service at Location files present", False,
+                       f"missing for {', '.join(missing)}; re-run collect-counties"))
     if check_urls:
         ok = sum(1 for r in records if r.website_ok)
         tried = sum(1 for r in records if r.website_ok is not None)
@@ -587,6 +634,8 @@ def build(counties: list[str], output_dir: Path, stem: str, check_urls: bool) ->
         "flat": output_dir / f"{stem}_snmp.csv",
         "organizations": output_dir / f"{stem}_snmp_organizations.csv",
         "locations": output_dir / f"{stem}_snmp_locations.csv",
+        "services": output_dir / f"{stem}_snmp_services.csv",
+        "service_at_location": output_dir / f"{stem}_snmp_service_at_location.csv",
         "validation": output_dir / f"{stem}_validation.csv",
         "report": output_dir / f"{stem}_report.md",
     }
@@ -600,6 +649,9 @@ def build(counties: list[str], output_dir: Path, stem: str, check_urls: bool) ->
             org_rows.append(r.org)
     _write_csv(paths["organizations"], first["org_header"], org_rows)
     _write_csv(paths["locations"], first["loc_header"], [r.loc for r in records])
+    _write_csv(paths["services"], list(relational.SERVICE_COLUMNS), relational.service_rows())
+    _write_csv(paths["service_at_location"], list(relational.SERVICE_AT_LOCATION_COLUMNS),
+               [s for r in records for s in r.sal])
     _write_csv(paths["validation"], list(VALIDATION_COLUMNS), [_validation_row(r) for r in records])
     paths["report"].write_text(render_report(counties, records, checks, stem, check_urls), encoding="utf-8")
     return paths

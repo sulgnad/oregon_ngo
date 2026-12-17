@@ -75,7 +75,9 @@ def test_slug_handles_multiword_counties() -> None:
 def test_county_paths_are_distinct_per_county(tmp_path: Path) -> None:
     baker = county_paths(tmp_path, "Baker")
     jeff = county_paths(tmp_path, "Jefferson")
-    assert set(baker) == {"flat", "organizations", "locations", "jsonl"}
+    assert set(baker) == {
+        "flat", "organizations", "locations", "services", "service_at_location", "jsonl",
+    }
     assert baker["flat"].name == "baker_snmp.csv"
     assert baker["organizations"].name == "baker_snmp_organizations.csv"
     assert not set(baker.values()) & set(jeff.values())
