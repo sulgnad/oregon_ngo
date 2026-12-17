@@ -2,14 +2,14 @@
 
 Wraps one :class:`~.snmp_storage.SnmpCsvStorage` per target county and routes
 each organization to the right one, so a multi-county run produces, for every
-county ``<slug>``::
+county ``<slug>``, a folder of its own under the output directory::
 
-    <slug>_snmp.csv                  flat Map Database sheet
-    <slug>_snmp_organizations.csv    Organization table
-    <slug>_snmp_locations.csv        Location table
-    <slug>_snmp_services.csv         Service table (the fixed taxonomy)
-    <slug>_snmp_service_at_location.csv  Service at Location table
-    <slug>_snmp.jsonl                full-payload sidecar
+    <slug>/<slug>_snmp.csv                  flat Map Database sheet
+    <slug>/<slug>_snmp_organizations.csv    Organization table
+    <slug>/<slug>_snmp_locations.csv        Location table
+    <slug>/<slug>_snmp_services.csv         Service table (the fixed taxonomy)
+    <slug>/<slug>_snmp_service_at_location.csv  Service at Location table
+    <slug>/<slug>_snmp.jsonl                full-payload sidecar
 
 Implements the ``Storage`` protocol, so it drops into the pipeline unchanged.
 
@@ -39,15 +39,19 @@ def county_slug(county: str) -> str:
 
 
 def county_paths(output_dir: Path, county: str) -> dict[str, Path]:
-    """Every output file for ``county``, keyed by role."""
+    """Every output file for ``county``, keyed by role.
+
+    Each county's files live in their own folder, ``<output_dir>/<slug>/``.
+    """
+    folder = output_dir / county_slug(county)
     stem = f"{county_slug(county)}_snmp"
     return {
-        "flat": output_dir / f"{stem}.csv",
-        "organizations": output_dir / f"{stem}_organizations.csv",
-        "locations": output_dir / f"{stem}_locations.csv",
-        "services": output_dir / f"{stem}_services.csv",
-        "service_at_location": output_dir / f"{stem}_service_at_location.csv",
-        "jsonl": output_dir / f"{stem}.jsonl",
+        "flat": folder / f"{stem}.csv",
+        "organizations": folder / f"{stem}_organizations.csv",
+        "locations": folder / f"{stem}_locations.csv",
+        "services": folder / f"{stem}_services.csv",
+        "service_at_location": folder / f"{stem}_service_at_location.csv",
+        "jsonl": folder / f"{stem}.jsonl",
     }
 
 

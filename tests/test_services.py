@@ -184,7 +184,7 @@ def test_service_tables_are_optional(tmp_path: Path) -> None:
 
 def test_county_paths_include_the_service_tables(tmp_path: Path) -> None:
     paths = county_paths(tmp_path, "Hood River")
-    assert paths["services"].name == "hood-river_snmp_services.csv"
+    assert paths["services"] == tmp_path / "hood-river" / "hood-river_snmp_services.csv"
     assert paths["service_at_location"].name == "hood-river_snmp_service_at_location.csv"
 
 

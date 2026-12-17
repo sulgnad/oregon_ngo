@@ -11,5 +11,8 @@ data/discovery/*.jsonl
 data/output/*.csv
 data/output/*.jsonl
 data/output/*.log
+# Per-county folders: data/output/<county>/
+data/output/*/*.csv
+data/output/*/*.jsonl
 data/output/missions/
 logs/*.log

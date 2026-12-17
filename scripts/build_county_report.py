@@ -6,7 +6,7 @@ Usage:
 
 Defaults to Benton, Columbia and Coos, written with the stem ``focus_counties``.
 
-Reads each county's ``<slug>_snmp*.csv`` / ``<slug>_snmp.jsonl`` files (as
+Reads each county's ``<slug>/<slug>_snmp*.csv`` / ``<slug>/<slug>_snmp.jsonl`` files (as
 written by ``collect-counties``) and its seed file, and writes:
 
     <stem>_snmp.csv                 flat Map Database rows for all the counties

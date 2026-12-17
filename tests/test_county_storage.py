@@ -80,6 +80,7 @@ def test_county_paths_are_distinct_per_county(tmp_path: Path) -> None:
     }
     assert baker["flat"].name == "baker_snmp.csv"
     assert baker["organizations"].name == "baker_snmp_organizations.csv"
+    assert all(path.parent == tmp_path / "baker" for path in baker.values())
     assert not set(baker.values()) & set(jeff.values())
 
 
@@ -140,6 +141,7 @@ def test_empty_county_still_gets_header_only_files(tmp_path: Path) -> None:
 
 def test_stale_file_is_overwritten_by_an_empty_county(tmp_path: Path) -> None:
     jeff = county_paths(tmp_path, "Jefferson")["flat"]
+    jeff.parent.mkdir(parents=True)
     jeff.write_text("stale data from an earlier run\n")
     CountySplitStorage(tmp_path, ["Jefferson"]).flush()
     assert "stale" not in jeff.read_text()
@@ -171,3 +173,19 @@ def test_duplicate_records_merge_within_a_county(tmp_path: Path) -> None:
     rows = _rows(county_paths(tmp_path, "Baker")["flat"])
     assert len(rows) == 1
     assert rows[0]["Phone"] == "(541) 523-0000"
+
+
+def test_each_county_writes_into_its_own_folder(tmp_path: Path) -> None:
+    storage = CountySplitStorage(tmp_path, COUNTIES)
+    storage.upsert(_org(name="Baker Org", county="Baker", website="https://b.org"))
+    storage.flush()
+    folders = sorted(p.name for p in tmp_path.iterdir())
+    assert folders == sorted(county_slug(c) for c in COUNTIES)
+    assert all((tmp_path / f).is_dir() for f in folders)
+    baker_files = sorted(p.name for p in (tmp_path / "baker").iterdir())
+    assert baker_files == sorted(p.name for p in county_paths(tmp_path, "Baker").values())
+
+
+def test_multi_word_county_folder_uses_the_slug(tmp_path: Path) -> None:
+    paths = county_paths(tmp_path, "Hood River")
+    assert paths["flat"] == tmp_path / "hood-river" / "hood-river_snmp.csv"
