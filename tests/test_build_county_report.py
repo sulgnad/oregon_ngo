@@ -115,3 +115,70 @@ organizations:
     assert set(entries) == {"First Org", "Second Org"}
     assert notes.get("First Org", []) == []
     assert notes["Second Org"] == [("Status", "paused in March, resumed in June.")]
+
+
+# --- tribal split and Excel workbook (2026-12-27) ---------------------------
+
+
+def _record(name: str, org_type: str, level: str = "") -> "report.Record":
+    return report.Record(
+        county="Coos",
+        flat={"Org_Agency_Name": name, "Org_Agency_Level": level},
+        org={"organization_id": name},
+        loc={},
+        payload={"org_type": org_type},
+        sal=[],
+        seed={},
+    )
+
+
+def test_tribal_programs_are_recognised_by_org_type() -> None:
+    assert report.is_tribal(_record("Coquille Indian Housing Authority", "tribal_government"))
+    assert not report.is_tribal(_record("Coos County Public Health", "government", "County"))
+    assert not report.is_tribal(_record("ORCCA", "nonprofit", "City"))
+
+
+def test_a_seeded_tribal_agency_level_also_counts() -> None:
+    assert report.is_tribal(_record("Tribal clinic", "unknown", "Tribal"))
+
+
+def test_split_keeps_order_and_separates_tribal() -> None:
+    rows = [_record("A", "nonprofit"), _record("B", "tribal_government"), _record("C", "government")]
+    main, tribal = report.split_tribal(rows)
+    assert [r.name for r in main] == ["A", "C"]
+    assert [r.name for r in tribal] == ["B"]
+
+
+def test_workbook_has_the_example_sheets_in_order(tmp_path: Path) -> None:
+    openpyxl = pytest.importorskip("openpyxl")
+    tables = {
+        "flat": (["Organization_ID", "Org_Agency_Name"], [{"Organization_ID": "x", "Org_Agency_Name": "Haven"}]),
+        "locations": (["location_id"], [{"location_id": "l1"}]),
+        "organizations": (["organization_id"], [{"organization_id": "x"}]),
+        "service_at_location": (["service_at_location_id"], []),
+        "services": (["service_id"], [{"service_id": "SRV_001"}]),
+    }
+    path = tmp_path / "pkg.xlsx"
+    report.write_workbook(path, tables)
+    wb = openpyxl.load_workbook(path)
+    assert wb.sheetnames == [
+        "Map Database",
+        "(Main) Location Table",
+        "Organization Table",
+        "Service at Location",
+        "Service Table",
+    ]
+    ws = wb["Map Database"]
+    assert [c.value for c in ws[1]] == ["Organization_ID", "Org_Agency_Name"]
+    assert [c.value for c in ws[2]] == ["x", "Haven"]
+    assert wb["Service at Location"].max_row == 1  # header only
+
+
+def test_workbook_cells_stay_text(tmp_path: Path) -> None:
+    openpyxl = pytest.importorskip("openpyxl")
+    tables = {key: (["v"], [{"v": "00123"}, {"v": "=SUM(A1)"}]) for key in report.WORKBOOK_SHEETS.values()}
+    path = tmp_path / "pkg.xlsx"
+    report.write_workbook(path, tables)
+    ws = openpyxl.load_workbook(path)["Service Table"]
+    assert ws["A2"].value == "00123"
+    assert ws["A3"].value == "=SUM(A1)" and ws["A3"].data_type == "s"

@@ -15,6 +15,9 @@ written by ``collect-counties``) and its seed file, and writes:
     <stem>_snmp_services.csv        Service table (the fixed taxonomy)
     <stem>_snmp_service_at_location.csv  Service at Location rows
     <stem>_validation.csv           one row per organization: sources, gaps, flags
+    <stem>.xlsx                     the five tables as sheets named as in SNMP_Databse_Flow.xlsx
+    <stem>_tribal*                  the same files for tribal government programs, which are
+                                    kept out of the main package (use --keep-tribal to keep them in)
     <stem>_report.md                human-readable summary
 
 Nothing is re-collected. Every row is regenerated from its JSONL payload with
@@ -117,6 +120,64 @@ class Record:
     @property
     def name(self) -> str:
         return self.flat["Org_Agency_Name"]
+
+
+
+# --- tribal split and Excel workbook -----------------------------------------
+
+#: Sheet name in the example workbook (SNMP_Databse_Flow.xlsx) -> package table,
+#: in the example's sheet order (its Workflow sheet is the codebook, not data).
+WORKBOOK_SHEETS: dict[str, str] = {
+    "Map Database": "flat",
+    "(Main) Location Table": "locations",
+    "Organization Table": "organizations",
+    "Service at Location": "service_at_location",
+    "Service Table": "services",
+}
+
+
+def is_tribal(record: Record) -> bool:
+    """True for a tribal government program, which is packaged separately."""
+    return (
+        record.payload.get("org_type") == OrgType.TRIBAL_GOVERNMENT.value
+        or record.flat.get("Org_Agency_Level", "").strip() == "Tribal"
+    )
+
+
+def split_tribal(records: list[Record]) -> tuple[list[Record], list[Record]]:
+    """(everything else, tribal programs), each in the original order."""
+    return [r for r in records if not is_tribal(r)], [r for r in records if is_tribal(r)]
+
+
+def write_workbook(path: Path, tables: dict[str, tuple[list[str], list[dict[str, str]]]]) -> None:
+    """One .xlsx with a sheet per table, named and ordered as the example workbook.
+
+    Every cell is written as text, so IDs, ZIP codes and phone numbers are not
+    reformatted and a value starting with "=" is never run as a formula.
+    """
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+
+    book = Workbook()
+    book.remove(book.active)
+    for sheet_name, key in WORKBOOK_SHEETS.items():
+        header, rows = tables[key]
+        sheet = book.create_sheet(sheet_name)
+        sheet.append(list(header))
+        for cell in sheet[1]:
+            cell.font = Font(bold=True)
+        for row in rows:
+            sheet.append([str(row.get(col, "") or "") for col in header])
+        for row_cells in sheet.iter_rows(min_row=2):
+            for cell in row_cells:
+                if isinstance(cell.value, str) and cell.value.startswith("="):
+                    cell.data_type = "s"
+        sheet.freeze_panes = "A2"
+        for index, col in enumerate(header, start=1):
+            longest = max([len(col)] + [len(str(r.get(col, "") or "")) for r in rows])
+            sheet.column_dimensions[sheet.cell(1, index).column_letter].width = min(max(longest, 10) + 2, 60)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    book.save(path)
 
 
 # --- loading ----------------------------------------------------------------
@@ -426,6 +487,7 @@ def render_report(
     checks: list[tuple[str, bool | None, str]],
     stem: str,
     checked_websites: bool,
+    tribal: list[Record] = (),
 ) -> str:
     by_county = {c: [r for r in records if r.county == c] for c in counties}
     collected = sorted({r.payload.get("scraped_at", "")[:10] for r in records if r.payload.get("scraped_at")})
@@ -450,9 +512,27 @@ def render_report(
         "location. DSV maps to Domestic Violence Services, housing to Housing & Shelter Assistance, maternal health "
         "to Medical Care. Eligibility, application, fees and interpretation are left for manual entry |")
     add(f"| `{stem}_validation.csv` | One row per organization: where each value came from, gaps and flags |")
+    add(f"| `{stem}.xlsx` | The same five tables in one Excel workbook, one sheet each, named as in "
+        "SNMP_Databse_Flow.xlsx: Map Database, (Main) Location Table, Organization Table, Service at Location, "
+        "Service Table |")
+    if tribal:
+        add(f"| `{stem}_tribal.xlsx` and `{stem}_tribal_*.csv` | The {len(tribal)} tribal government programs, "
+            "kept out of the files above: the same tables and validation file, laid out the same way |")
     add("")
     add("All files are in `data/output/`, next to this report.")
     add("")
+    if tribal:
+        add("## Tribal programs (separate files)")
+        add(f"These {len(tribal)} tribal government programs are packaged separately and are not counted in the "
+            "tables below. The integrity checks cover them.")
+        add("")
+        add("| County | Organization | Category | Verified | Gaps and flags |")
+        add("|---|---|---|---|---|")
+        for r in tribal:
+            gaps = "; ".join(_missing(r)) or "\u2014"
+            add(f"| {r.county} | {r.name} | {r.flat.get('Primary_Resources_Services', '')} | "
+                f"{'yes' if _verified(r) else 'no'} | {gaps} |")
+        add("")
 
     add("## Headline numbers")
     add("| County | Orgs | Street address | PO Box only | Phone | Email | Website | Summary | All five fields | Verified |")
@@ -576,7 +656,13 @@ def render_report(
     return "\n".join(out)
 
 
-def build(counties: list[str], output_dir: Path, stem: str, check_urls: bool) -> dict[str, Path]:
+def build(
+    counties: list[str],
+    output_dir: Path,
+    stem: str,
+    check_urls: bool,
+    split_tribal_programs: bool = True,
+) -> dict[str, Path]:
     records: list[Record] = []
     metas: dict[str, dict] = {}
     for county in counties:
@@ -630,6 +716,20 @@ def build(counties: list[str], output_dir: Path, stem: str, check_urls: bool) ->
     order = {c: i for i, c in enumerate(counties)}
     records.sort(key=lambda r: (order[r.county], r.name.lower()))
     first = metas[counties[0]]
+    main_records, tribal = split_tribal(records) if split_tribal_programs else (records, [])
+    paths = _write_package(output_dir, stem, main_records, first)
+    if tribal:
+        for key, path in _write_package(output_dir, f"{stem}_tribal", tribal, first).items():
+            paths[f"tribal_{key}"] = path
+    paths["report"] = output_dir / f"{stem}_report.md"
+    paths["report"].write_text(
+        render_report(counties, main_records, checks, stem, check_urls, tribal=tribal), encoding="utf-8"
+    )
+    return paths
+
+
+def _write_package(output_dir: Path, stem: str, records: list[Record], first: dict) -> dict[str, Path]:
+    """The CSV tables, the validation file and the Excel workbook for ``records``."""
     paths = {
         "flat": output_dir / f"{stem}_snmp.csv",
         "organizations": output_dir / f"{stem}_snmp_organizations.csv",
@@ -637,9 +737,8 @@ def build(counties: list[str], output_dir: Path, stem: str, check_urls: bool) ->
         "services": output_dir / f"{stem}_snmp_services.csv",
         "service_at_location": output_dir / f"{stem}_snmp_service_at_location.csv",
         "validation": output_dir / f"{stem}_validation.csv",
-        "report": output_dir / f"{stem}_report.md",
+        "workbook": output_dir / f"{stem}.xlsx",
     }
-    _write_csv(paths["flat"], first["flat_header"], [r.flat for r in records])
     # An organization with offices in two counties has one Organization row.
     seen: set[str] = set()
     org_rows = []
@@ -647,13 +746,17 @@ def build(counties: list[str], output_dir: Path, stem: str, check_urls: bool) ->
         if r.org and r.org["organization_id"] not in seen:
             seen.add(r.org["organization_id"])
             org_rows.append(r.org)
-    _write_csv(paths["organizations"], first["org_header"], org_rows)
-    _write_csv(paths["locations"], first["loc_header"], [r.loc for r in records])
-    _write_csv(paths["services"], list(relational.SERVICE_COLUMNS), relational.service_rows())
-    _write_csv(paths["service_at_location"], list(relational.SERVICE_AT_LOCATION_COLUMNS),
-               [s for r in records for s in r.sal])
+    tables = {
+        "flat": (first["flat_header"], [r.flat for r in records]),
+        "organizations": (first["org_header"], org_rows),
+        "locations": (first["loc_header"], [r.loc for r in records]),
+        "services": (list(relational.SERVICE_COLUMNS), relational.service_rows()),
+        "service_at_location": (list(relational.SERVICE_AT_LOCATION_COLUMNS), [s for r in records for s in r.sal]),
+    }
+    for key, (header, rows) in tables.items():
+        _write_csv(paths[key], header, rows)
     _write_csv(paths["validation"], list(VALIDATION_COLUMNS), [_validation_row(r) for r in records])
-    paths["report"].write_text(render_report(counties, records, checks, stem, check_urls), encoding="utf-8")
+    write_workbook(paths["workbook"], tables)
     return paths
 
 
@@ -663,9 +766,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--name", default=DEFAULT_STEM, help=f"Output file stem (default {DEFAULT_STEM}).")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--check-urls", action="store_true", help="Check every website live.")
+    parser.add_argument("--keep-tribal", action="store_true",
+                        help="Keep tribal programs in the main package instead of separate files.")
     args = parser.parse_args(argv)
     counties = args.county or list(DEFAULT_COUNTIES)
-    paths = build(counties, args.output_dir, args.name, args.check_urls)
+    paths = build(counties, args.output_dir, args.name, args.check_urls, split_tribal_programs=not args.keep_tribal)
     for path in paths.values():
         print(path)
     return 0
