@@ -205,3 +205,17 @@ def test_package_flags_follow_the_verified_column() -> None:
     unverified = _record("B", "nonprofit")
     unverified.payload["verification_status"] = "unverified"
     assert report._verified(verified) and not report._verified(unverified)
+
+
+def test_tribal_package_goes_in_its_own_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("openpyxl")
+    monkeypatch.setattr(report, "_validation_row", lambda r: {})
+    record = _record("Coquille Indian Housing Authority", "tribal_government")
+    record.loc = {"v": "x"}
+    record.flat = {"v": "x"}
+    first = {"flat_header": ["v"], "org_header": ["organization_id"], "loc_header": ["v"]}
+    folder = report.tribal_dir(tmp_path)
+    assert folder == tmp_path / "tribal"
+    paths = report._write_package(folder, "pkg_tribal", [record], first)
+    assert paths["workbook"] == tmp_path / "tribal" / "pkg_tribal.xlsx"
+    assert paths["workbook"].exists() and paths["flat"].exists()

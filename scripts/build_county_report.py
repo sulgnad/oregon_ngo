@@ -16,8 +16,9 @@ written by ``collect-counties``) and its seed file, and writes:
     <stem>_snmp_service_at_location.csv  Service at Location rows
     <stem>_validation.csv           one row per organization: sources, gaps, flags
     <stem>.xlsx                     the five tables as sheets named as in SNMP_Databse_Flow.xlsx
-    <stem>_tribal*                  the same files for tribal government programs, which are
-                                    kept out of the main package (use --keep-tribal to keep them in)
+    tribal/<stem>_tribal*           the same files for tribal government programs, in their own
+                                    tribal/ folder and kept out of the main package (use
+                                    --keep-tribal to keep them in)
     <stem>_report.md                human-readable summary
 
 Nothing is re-collected. Every row is regenerated from its JSONL payload with
@@ -534,10 +535,10 @@ def render_report(
         "SNMP_Databse_Flow.xlsx: Map Database, (Main) Location Table, Organization Table, Service at Location, "
         "Service Table. Rows of organizations that are not hand-verified have a light red background |")
     if tribal:
-        add(f"| `{stem}_tribal.xlsx` and `{stem}_tribal_*.csv` | The {len(tribal)} tribal government programs, "
-            "kept out of the files above: the same tables and validation file, laid out the same way |")
+        add(f"| `tribal/{stem}_tribal.xlsx` and `tribal/{stem}_tribal_*.csv` | The {len(tribal)} tribal government "
+            "programs, kept out of the files above: the same tables and validation file, laid out the same way |")
     add("")
-    add("All files are in `data/output/`, next to this report.")
+    add("All files are in `data/output/`, next to this report; the tribal files are in its `tribal/` folder.")
     add("")
     if tribal:
         add("## Tribal programs (separate files)")
@@ -737,7 +738,7 @@ def build(
     main_records, tribal = split_tribal(records) if split_tribal_programs else (records, [])
     paths = _write_package(output_dir, stem, main_records, first)
     if tribal:
-        for key, path in _write_package(output_dir, f"{stem}_tribal", tribal, first).items():
+        for key, path in _write_package(tribal_dir(output_dir), f"{stem}_tribal", tribal, first).items():
             paths[f"tribal_{key}"] = path
     paths["report"] = output_dir / f"{stem}_report.md"
     paths["report"].write_text(
@@ -746,8 +747,14 @@ def build(
     return paths
 
 
+def tribal_dir(output_dir: Path) -> Path:
+    """Folder for the tribal government programs' package, inside the output folder."""
+    return output_dir / "tribal"
+
+
 def _write_package(output_dir: Path, stem: str, records: list[Record], first: dict) -> dict[str, Path]:
     """The CSV tables, the validation file and the Excel workbook for ``records``."""
+    output_dir.mkdir(parents=True, exist_ok=True)
     paths = {
         "flat": output_dir / f"{stem}_snmp.csv",
         "organizations": output_dir / f"{stem}_snmp_organizations.csv",

@@ -14,5 +14,10 @@ data/output/*.log
 # Per-county folders: data/output/<county>/
 data/output/*/*.csv
 data/output/*/*.jsonl
+# Excel workbooks and reports written by build_county_report.py, and old runs
+data/output/*.xlsx
+data/output/*/*.xlsx
+data/output/*_report.md
+data/output/archive/
 data/output/missions/
 logs/*.log
