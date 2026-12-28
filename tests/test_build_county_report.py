@@ -182,3 +182,26 @@ def test_workbook_cells_stay_text(tmp_path: Path) -> None:
     ws = openpyxl.load_workbook(path)["Service Table"]
     assert ws["A2"].value == "00123"
     assert ws["A3"].value == "=SUM(A1)" and ws["A3"].data_type == "s"
+
+
+def test_flagged_rows_get_a_light_red_background(tmp_path: Path) -> None:
+    openpyxl = pytest.importorskip("openpyxl")
+    tables = {key: (["v"], [{"v": "ok"}, {"v": "check me"}]) for key in report.WORKBOOK_SHEETS.values()}
+    flags = {"flat": [False, True], "organizations": [False, True]}
+    path = tmp_path / "pkg.xlsx"
+    report.write_workbook(path, tables, flagged=flags)
+    wb = openpyxl.load_workbook(path)
+    ws = wb["Map Database"]
+    assert ws["A3"].fill.fgColor.rgb.endswith(report.UNVERIFIED_FILL)
+    assert ws["A2"].fill.fill_type is None
+    assert ws["A1"].fill.fill_type is None  # header untouched
+    assert wb["Organization Table"]["A3"].fill.fill_type == "solid"
+    assert wb["Service Table"]["A3"].fill.fill_type is None  # no flags given
+
+
+def test_package_flags_follow_the_verified_column() -> None:
+    verified = _record("A", "nonprofit")
+    verified.payload["verification_status"] = "web_verified"
+    unverified = _record("B", "nonprofit")
+    unverified.payload["verification_status"] = "unverified"
+    assert report._verified(verified) and not report._verified(unverified)

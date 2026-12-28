@@ -149,14 +149,28 @@ def split_tribal(records: list[Record]) -> tuple[list[Record], list[Record]]:
     return [r for r in records if not is_tribal(r)], [r for r in records if is_tribal(r)]
 
 
-def write_workbook(path: Path, tables: dict[str, tuple[list[str], list[dict[str, str]]]]) -> None:
+#: Background for rows of organizations that are not hand-verified: Excel's
+#: standard light red.
+UNVERIFIED_FILL = "FFC7CE"
+
+
+def write_workbook(
+    path: Path,
+    tables: dict[str, tuple[list[str], list[dict[str, str]]]],
+    flagged: dict[str, list[bool]] | None = None,
+) -> None:
     """One .xlsx with a sheet per table, named and ordered as the example workbook.
 
     Every cell is written as text, so IDs, ZIP codes and phone numbers are not
     reformatted and a value starting with "=" is never run as a formula.
+    ``flagged[key][i]`` marks data row ``i`` of that table for a light red
+    background (used for organizations that are not hand-verified).
     """
     from openpyxl import Workbook
-    from openpyxl.styles import Font
+    from openpyxl.styles import Font, PatternFill
+
+    fill = PatternFill(fill_type="solid", start_color=UNVERIFIED_FILL, end_color=UNVERIFIED_FILL)
+    flagged = flagged or {}
 
     book = Workbook()
     book.remove(book.active)
@@ -168,10 +182,14 @@ def write_workbook(path: Path, tables: dict[str, tuple[list[str], list[dict[str,
             cell.font = Font(bold=True)
         for row in rows:
             sheet.append([str(row.get(col, "") or "") for col in header])
-        for row_cells in sheet.iter_rows(min_row=2):
+        marks = flagged.get(key, [])
+        for index, row_cells in enumerate(sheet.iter_rows(min_row=2)):
+            highlight = index < len(marks) and marks[index]
             for cell in row_cells:
                 if isinstance(cell.value, str) and cell.value.startswith("="):
                     cell.data_type = "s"
+                if highlight:
+                    cell.fill = fill
         sheet.freeze_panes = "A2"
         for index, col in enumerate(header, start=1):
             longest = max([len(col)] + [len(str(r.get(col, "") or "")) for r in rows])
@@ -514,7 +532,7 @@ def render_report(
     add(f"| `{stem}_validation.csv` | One row per organization: where each value came from, gaps and flags |")
     add(f"| `{stem}.xlsx` | The same five tables in one Excel workbook, one sheet each, named as in "
         "SNMP_Databse_Flow.xlsx: Map Database, (Main) Location Table, Organization Table, Service at Location, "
-        "Service Table |")
+        "Service Table. Rows of organizations that are not hand-verified have a light red background |")
     if tribal:
         add(f"| `{stem}_tribal.xlsx` and `{stem}_tribal_*.csv` | The {len(tribal)} tribal government programs, "
             "kept out of the files above: the same tables and validation file, laid out the same way |")
@@ -742,10 +760,19 @@ def _write_package(output_dir: Path, stem: str, records: list[Record], first: di
     # An organization with offices in two counties has one Organization row.
     seen: set[str] = set()
     org_rows = []
+    org_flags = []
     for r in records:
         if r.org and r.org["organization_id"] not in seen:
             seen.add(r.org["organization_id"])
             org_rows.append(r.org)
+            org_flags.append(not _verified(r))
+    unverified = [not _verified(r) for r in records]
+    flagged = {
+        "flat": unverified,
+        "locations": unverified,
+        "organizations": org_flags,
+        "service_at_location": [flag for r, flag in zip(records, unverified) for _ in r.sal],
+    }
     tables = {
         "flat": (first["flat_header"], [r.flat for r in records]),
         "organizations": (first["org_header"], org_rows),
@@ -756,7 +783,7 @@ def _write_package(output_dir: Path, stem: str, records: list[Record], first: di
     for key, (header, rows) in tables.items():
         _write_csv(paths[key], header, rows)
     _write_csv(paths["validation"], list(VALIDATION_COLUMNS), [_validation_row(r) for r in records])
-    write_workbook(paths["workbook"], tables)
+    write_workbook(paths["workbook"], tables, flagged=flagged)
     return paths
 
 
