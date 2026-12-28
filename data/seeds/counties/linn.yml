@@ -28,13 +28,6 @@
 #   - Center Against Rape and Domestic Violence (CARDV): serves Linn and Benton
 #     (OCADSV directory), but its own site gives only a Corvallis PO Box and no
 #     Linn office. Already in benton.yml.
-#   - Samaritan Lebanon Community Hospital / Girod Birth Center (525 N Santiam
-#     Hwy, Lebanon; 541-258-2101): a real Linn birth site, but it shares the
-#     samhealth.org host with Samaritan Albany General Hospital below and the
-#     pipeline's host-based coalesce pass would merge the two rows even with
-#     different EINs. Labor and delivery there paused on 2026-01-15 for an
-#     OB-GYN staffing shortage and reopened on 2026-04-27 (Samaritan's own
-#     announcements). FLAGGED for a pipeline fix, not a scope decision.
 #   - Obria Medical Clinics (Lebanon) and Sweet Home Pregnancy Care Center:
 #     faith-based pregnancy centres, not prenatal medical care providers;
 #     excluded as a judgement call, as in columbia.yml.
@@ -108,6 +101,29 @@ organizations:
       Maternity Connections prenatal program. It also houses Sarah's Place,
       the region's 24-hour sexual assault nurse examiner centre for survivors
       of sexual assault, domestic violence and non-fatal strangulation.
+    verification_status: "web_verified"
+
+  # Sources: samhealth.org's hospital page, the Oregon Health Authority's
+  # hospital business-entity list (legal name Mid-Valley Healthcare, Inc.,
+  # EIN 93-0396847) and the AHD/CMS hospital record, which agree on
+  # 525 N Santiam Hwy and 541-258-2101. Added 2026-12-27, once the pipeline
+  # stopped merging separate nonprofits that share the samhealth.org host.
+  # Status: labor and delivery paused on 2026-01-15 for an OB-GYN staffing
+  # shortage and reopened on 2026-04-27 (Samaritan's own announcements).
+  - name: "Samaritan Lebanon Community Hospital"
+    aka: ["Lebanon Community Hospital", "SLCH", "Girod Birth Center", "Mid-Valley Healthcare, Inc."]
+    website: "https://www.samhealth.org/find-a-location/samaritan-lebanon-community-hospital"
+    ein: "930396847"
+    address: "525 N Santiam Hwy, Lebanon, OR 97355"
+    phone: "(541) 258-2101"
+    city: "Lebanon"
+    county: "Linn"
+    topics: ["maternal_health"]
+    org_type: "nonprofit"
+    keywords: ["labor and delivery", "Girod Birth Center", "birth center", "critical access hospital", "childbirth"]
+    notes: >-
+      Nonprofit 25-bed critical access hospital in Lebanon serving east Linn
+      County. Its Girod Birth Center provides labor and delivery.
     verification_status: "web_verified"
 
   # Sources: the county's Public Health contact page and clinic locations

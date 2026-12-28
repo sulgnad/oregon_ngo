@@ -10,6 +10,7 @@ from . import geo
 from .discovery.base import (
     apex_host,
     coalesce_duplicates,
+    discovery_key,
     dedup_key,
     shares_host_with_siblings,
 )
@@ -91,7 +92,7 @@ class Pipeline:
                 if targets and _county_relevance(org, targets) == _ELSEWHERE:
                     skipped += 1
                     continue
-                key = dedup_key(org)
+                key = discovery_key(org)
                 merged[key] = (
                     merged[key].merge(org) if key in merged else org
                 )

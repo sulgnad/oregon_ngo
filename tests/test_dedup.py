@@ -211,3 +211,72 @@ def test_nonprofit_host_dedup_is_unaffected() -> None:
         Organization(name="Tides of Change NW", website="https://tidesofchangenw.org/about"),
     ]
     assert len(coalesce_duplicates(orgs)) == 1
+
+
+# --- merges that must not happen (2026-12-27) --------------------------------
+# Two failures seen in real runs: Samaritan's Albany and Lebanon hospitals
+# share samhealth.org but are separate nonprofits with their own EINs; and
+# Community Action Team is seeded in both Columbia and Tillamook, so a joint
+# run filed one merged record under Tillamook and Columbia lost it.
+
+from oregon_ngo_scraper.discovery.base import discovery_key, seed_county  # noqa: E402
+
+
+def _seed(name: str, county: str, **kw) -> Organization:
+    return Organization(name=name, county=county, discovered_via=[f"seeds:{county.lower()}"], **kw)
+
+
+def test_shared_host_with_different_eins_stays_separate() -> None:
+    albany = _seed("Samaritan Albany General Hospital", "Linn", ein="930110095",
+                   website="https://www.samhealth.org/albany")
+    lebanon = _seed("Samaritan Lebanon Community Hospital", "Linn", ein="930000001",
+                    website="https://www.samhealth.org/lebanon")
+    assert len(coalesce_duplicates([albany, lebanon])) == 2
+
+
+def test_shared_host_without_eins_still_merges() -> None:
+    a = Organization(name="Haven", website="https://haven.example.org")
+    b = Organization(name="Haven House", website="https://www.haven.example.org/about")
+    assert len(coalesce_duplicates([a, b])) == 1
+
+
+def test_seed_entries_for_different_counties_stay_separate() -> None:
+    columbia = _seed("Community Action Team, Inc.", "Columbia", ein="930554156",
+                     website="https://cat-team.org", address="125 N 17th St, St. Helens, OR 97051")
+    tillamook = _seed("Community Action Team", "Tillamook", website="https://cat-team.org")
+    merged = coalesce_duplicates([tillamook, columbia])
+    assert sorted(o.county for o in merged) == ["Columbia", "Tillamook"]
+    tilla = next(o for o in merged if o.county == "Tillamook")
+    assert tilla.address is None  # did not inherit the St. Helens address
+
+
+def test_seed_entries_for_the_same_county_still_merge() -> None:
+    a = _seed("Haven", "Linn", website="https://haven.example.org")
+    b = _seed("Haven House", "Linn", website="https://haven.example.org", phone="(541) 555-0100")
+    merged = coalesce_duplicates([a, b])
+    assert len(merged) == 1 and merged[0].phone == "(541) 555-0100"
+
+
+def test_unseeded_record_merges_into_one_seeded_county_only() -> None:
+    columbia = _seed("Community Action Team, Inc.", "Columbia", ein="930554156",
+                     website="https://cat-team.org")
+    tillamook = _seed("Community Action Team", "Tillamook", website="https://cat-team.org")
+    irs = Organization(name="Community Action Team Inc", ein="930554156",
+                       discovered_via=["propublica"], phone="(503) 397-3511")
+    merged = coalesce_duplicates([columbia, irs, tillamook])
+    assert len(merged) == 2
+    assert sum(1 for o in merged if o.phone == "(503) 397-3511") == 1
+
+
+def test_seed_county_reads_only_seeded_records() -> None:
+    assert seed_county(_seed("X", "Hood River")) == "hood river"
+    assert seed_county(Organization(name="X", county="Linn", discovered_via=["propublica"])) is None
+    assert seed_county(_seed("X", "")) is None
+
+
+def test_discovery_key_separates_counties_but_not_sources() -> None:
+    columbia = _seed("Community Action Team, Inc.", "Columbia", ein="930554156")
+    tillamook = _seed("Community Action Team", "Tillamook", ein="930554156")
+    irs = Organization(name="CAT", ein="930554156", discovered_via=["propublica"])
+    assert discovery_key(columbia) != discovery_key(tillamook)
+    assert discovery_key(irs) == dedup_key(irs)

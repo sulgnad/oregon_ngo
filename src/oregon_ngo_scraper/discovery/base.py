@@ -7,6 +7,7 @@ from abc import ABC, abstractmethod
 from typing import Iterable
 from urllib.parse import urlparse
 
+from .. import geo
 from ..models import SHARED_HOST_ORG_TYPES, Organization
 from ..protocols import HttpClient
 
@@ -124,8 +125,36 @@ def dedup_key(org: Organization) -> str:
     return f"name:{normalize_name(org.name)}"
 
 
+def seed_county(org: Organization) -> str | None:
+    """The county a hand-curated seed entry files ``org`` under, if any.
+
+    Seed entries are the researched record of an organization *in one
+    county*: a regional agency seeded in two county files is two county
+    offices, not one record to merge. Only records that came from a seed file
+    count; a county inferred from an automated source does not.
+    """
+    if not any(v == "seeds" or v.startswith("seeds:") for v in org.discovered_via):
+        return None
+    counties = geo.counties_in(org.county)
+    return geo.normalize_place(counties[0]) if counties else None
+
+
+def discovery_key(org: Organization) -> str:
+    """First-pass merge key: :func:`dedup_key`, kept apart per seeded county.
+
+    The organization ID still comes from :func:`dedup_key`, so one agency
+    seeded in two counties keeps one Organization_ID with a location in each.
+    """
+    county = seed_county(org)
+    key = dedup_key(org)
+    return f"{key}|seed:{county}" if county else key
+
+
 def coalesce_duplicates(orgs: list[Organization]) -> list[Organization]:
-    """Second-pass merge across orgs that share an EIN or apex host.
+    """Second-pass merge across orgs that share an EIN, apex host or name.
+
+    Records with different EINs, or seeded for different counties, are never
+    merged, even when they share a website host or a name.
 
     The first-pass ``dedup_key`` only sees one identifier per org. After
     enrichment, an EIN-only record can gain a website that happens to match
@@ -143,10 +172,27 @@ def coalesce_duplicates(orgs: list[Organization]) -> list[Organization]:
             x = parent[x]
         return x
 
+    # What each group already holds. Two groups never merge when they carry
+    # different EINs (separate legal entities, e.g. two hospitals on one
+    # health system's website) or were seeded for different counties (a
+    # regional agency's office in each county).
+    eins: dict[int, set[str]] = {i: {o.ein} if o.ein else set() for i, o in enumerate(orgs)}
+    counties: dict[int, set[str]] = {}
+    for i, o in enumerate(orgs):
+        county = seed_county(o)
+        counties[i] = {county} if county else set()
+
     def union(a: int, b: int) -> None:
         ra, rb = find(a), find(b)
-        if ra != rb:
-            parent[rb] = ra
+        if ra == rb:
+            return
+        if eins[ra] and eins[rb] and eins[ra] != eins[rb]:
+            return
+        if counties[ra] and counties[rb] and counties[ra] != counties[rb]:
+            return
+        parent[rb] = ra
+        eins[ra] |= eins.pop(rb)
+        counties[ra] |= counties.pop(rb)
 
     by_ein: dict[str, int] = {}
     by_host: dict[str, int] = {}

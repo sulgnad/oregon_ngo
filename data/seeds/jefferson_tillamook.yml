@@ -151,9 +151,12 @@ organizations:
       Tillamook County community action agency.
     verification_status: "unverified"
 
+  # EIN from clatsop.yml, added 2026-12-27 so the Tillamook and Clatsop
+  # programs share one Organization_ID.
   - name: "Helping Hands Reentry Outreach Centers"
     aka: ["Helping Hands Reentry"]
     website: "https://www.helpinghandsreentry.org"
+    ein: "271158468"
     city: "Tillamook"
     county: "Tillamook"
     topics: ["housing"]
@@ -231,8 +234,11 @@ organizations:
       programs intersect with DSV survivors.
     verification_status: "unverified"
 
+  # EIN from columbia.yml (the St. Helens headquarters), added 2026-12-27 so
+  # the Tillamook and Columbia offices share one Organization_ID.
   - name: "Community Action Team"
     aka: ["CAT", "Community Action Team Inc"]
+    ein: "930554156"
     city: "Tillamook"
     county: "Tillamook"
     topics: ["housing"]
