@@ -7,6 +7,11 @@
 # `org_type` so they are not de-duplicated against each other by shared
 # website host (see discovery/base.py).
 #
+# `verification_status: web_verified` (from 2026-12-28) means name, website
+# and contact details were each confirmed against at least two independent
+# public sources, as in the counties/ files; the sources are noted above each
+# entry.
+#
 # `verification_status: unverified` means the website was inferred and has not
 # been confirmed by a human. The pipeline will still crawl it; treat the
 # resulting mission text as provisional until checked.
@@ -37,9 +42,15 @@ organizations:
       Primary DSV provider for the Warm Springs community.
     verification_status: "unverified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # Confederated Tribes of Warm Springs site (veterans resources page, which
+  # also links wshousing.org), the authority's SAM.gov registration and the
+  # WSCAT community asset map. Mail: PO Box 1167.
   - name: "Warm Springs Housing Authority"
     aka: ["Warm Springs Tribal Housing"]
     website: "https://wshousing.org"
+    address: "1238 Veterans Way, Warm Springs, OR 97761"
+    phone: "(541) 553-3250"
     city: "Warm Springs"
     county: "Jefferson"
     topics: ["housing"]
@@ -47,7 +58,7 @@ organizations:
     keywords: ["housing", "tribal", "rental assistance"]
     notes: >-
       Confederated Tribes of Warm Springs housing program.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
   - name: "Warm Springs Community Action Team"
     website: "https://wscat.org"
@@ -76,8 +87,15 @@ organizations:
     keywords: ["shelter", "meals", "houselessness"]
     verification_status: "unverified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # OHA local health department directory (current edition, which also gives
+  # jeffco.net/PublicHealth), 211info program listings and CDC NPIN. Older
+  # listings (NPI registry, Oregon MothersCare page) still show the previous
+  # office at 715 SW 4th St Suite C.
   - name: "Jefferson County Public Health"
     website: "https://jeffco.net"
+    address: "500 NE A St, Suite 102, Madras, OR 97741"
+    phone: "(541) 475-4456"
     city: "Madras"
     county: "Jefferson"
     topics: ["maternal_health"]
@@ -85,7 +103,7 @@ organizations:
     keywords: ["public health", "maternal child health", "WIC", "home visiting"]
     notes: >-
       County health department; WIC and maternal-child health home visiting.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
   - name: "Family Access Network"
     aka: ["FAN"]
@@ -126,9 +144,16 @@ organizations:
     verification_status: "unverified"
 
   # ---------------------------------------------------------------- Tillamook
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # 211info, WomensLaw.org, OCADSV directory, a Tillamook County Board of
+  # Commissioners presentation and the Tillamook County Pioneer (email). Toll-
+  # free line (800) 992-1679; mail to PO Box 187.
   - name: "Tides of Change"
     aka: ["Tillamook County Women's Crisis Center"]
     website: "https://tidesofchangenw.org"
+    address: "1902 2nd St, Tillamook, OR 97141"
+    phone: "(503) 842-9486"
+    email: "info@tidesofchangenw.org"
     city: "Tillamook"
     county: "Tillamook"
     topics: ["dsv"]
@@ -137,11 +162,17 @@ organizations:
     notes: >-
       Primary DSV provider for Tillamook County; operates the county's
       confidential shelter.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # 211info program listings, Tillamook County Pioneer reporting, an OHA
+  # October 2025 release and Cause IQ (EIN 93-1062448). The scraped staff
+  # email is not used.
   - name: "CARE Inc"
     aka: ["Community Action Resource Enterprises", "CARE"]
     website: "https://www.careinc.org"
+    address: "2310 1st St, Suite 2, Tillamook, OR 97141"
+    phone: "(503) 842-5261"
     city: "Tillamook"
     county: "Tillamook"
     topics: ["housing"]
@@ -149,7 +180,7 @@ organizations:
     keywords: ["community action", "housing", "energy assistance", "rental assistance"]
     notes: >-
       Tillamook County community action agency.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
   # EIN from clatsop.yml, added 2026-12-27 so the Tillamook and Clatsop
   # programs share one Organization_ID.
@@ -176,19 +207,32 @@ organizations:
       Regional housing authority covering Clatsop, Columbia and Tillamook.
     verification_status: "unverified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # Habitat for Humanity affiliate locator, 211info, SAM.gov registration and
+  # the Tillamook Chamber listing (affiliate office 503-842-7472; ReStore
+  # 503-377-0204 at the same address).
   - name: "Tillamook County Habitat for Humanity"
     aka: ["Habitat for Humanity Tillamook County"]
     website: "https://tillamookhabitat.org"
+    address: "4192 Hwy 101 N, Tillamook, OR 97141"
+    phone: "(503) 842-7472"
     city: "Tillamook"
     county: "Tillamook"
     topics: ["housing"]
     org_type: "nonprofit"
     keywords: ["affordable housing", "homeownership", "home repair"]
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # OHA local health department directory (also gives tillamookchc.org),
+  # 211info, CDC GetTested and the City of Tillamook resources page.
+  # CORRECTION: the scraper had recorded 201 Laurel Ave, which is the county
+  # courthouse.
   - name: "Tillamook County Community Health Centers"
     aka: ["Tillamook CHC"]
     website: "https://tillamookchc.org"
+    address: "801 Pacific Ave, Tillamook, OR 97141"
+    phone: "(503) 842-3900"
     city: "Tillamook"
     county: "Tillamook"
     topics: ["maternal_health"]
@@ -196,10 +240,18 @@ organizations:
     keywords: ["community health center", "prenatal", "public health", "WIC"]
     notes: >-
       County-operated FQHC; also houses Tillamook County Public Health.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # 211info and the HRSA 340B database (address), the NPI registry and
+  # Doximity (phone), and Benevity, Idealist and Regional Directory (website).
+  # The NPI record also gives 278 Rowe Rd; 230 Rowe St is the clinic address
+  # the other sources agree on.
   - name: "Rinehart Clinic"
     aka: ["Nehalem Bay Health Center", "Rinehart Clinic and Pharmacy"]
+    website: "https://www.rinehartclinic.org"
+    address: "230 Rowe St, Wheeler, OR 97147"
+    phone: "(503) 368-5182"
     city: "Wheeler"
     county: "Tillamook"
     topics: ["maternal_health"]
@@ -207,11 +259,17 @@ organizations:
     keywords: ["community health center", "prenatal", "north county"]
     notes: >-
       Nonprofit FQHC serving north Tillamook County.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # 211info, the Tillamook Chamber listing, CMS/Turquoise Health records,
+  # GuideStar (Northwest Medical Foundation of Tillamook, EIN 93-0622075) and
+  # the City of Tillamook resources page.
   - name: "Adventist Health Tillamook"
     aka: ["Tillamook Regional Medical Center"]
     website: "https://www.adventisthealth.org/tillamook/"
+    address: "1000 Third St, Tillamook, OR 97141"
+    phone: "(503) 842-4444"
     city: "Tillamook"
     county: "Tillamook"
     topics: ["maternal_health"]
@@ -219,11 +277,17 @@ organizations:
     keywords: ["hospital", "birth center", "obstetrics"]
     notes: >-
       Only hospital with a birth center in Tillamook County.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # 211info, the NPI registry, Vitals and the Autism Society of Oregon
+  # directory (address and phone), and Idealist and recovery.com (website).
+  # Toll-free crisis line (800) 962-2851.
   - name: "Tillamook Family Counseling Center"
     aka: ["TFCC"]
     website: "https://tfcc.org"
+    address: "906 Main Ave, Tillamook, OR 97141"
+    phone: "(503) 842-8201"
     city: "Tillamook"
     county: "Tillamook"
     topics: ["dsv", "housing"]
@@ -232,7 +296,7 @@ organizations:
     notes: >-
       Community mental health provider; crisis response and housing support
       programs intersect with DSV survivors.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
   # EIN from columbia.yml (the St. Helens headquarters), added 2026-12-27 so
   # the Tillamook and Columbia offices share one Organization_ID.
