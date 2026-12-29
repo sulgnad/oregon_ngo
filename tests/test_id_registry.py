@@ -128,3 +128,54 @@ def test_apply_drops_organizations_listed_as_removed(
     apply_seed_values.apply("Tillamook", tmp_path / "out")
     text = paths["flat"].read_text(encoding="utf-8")
     assert "Rinehart Clinic" in text and "Gospel Mission" not in text
+
+
+# --- values collected from a directory site ---------------------------------
+
+
+@pytest.mark.parametrize("host", ["www.bizapedia.com", "checkmydonation.org", "philanthropy.org", "www.grantwatch.com"])
+def test_directory_sites_are_never_a_homepage(host: str) -> None:
+    from oregon_ngo_scraper.aggregators import is_noise_host
+
+    assert is_noise_host(host)
+
+
+def _applied(registry: IdRegistry, tmp_path: Path, org: Organization) -> Organization:
+    import json
+
+    from oregon_ngo_scraper.county_storage import county_paths
+    from oregon_ngo_scraper.snmp_storage import SnmpCsvStorage
+
+    paths = county_paths(tmp_path, "Tillamook")
+    store = SnmpCsvStorage(paths["flat"], jsonl_path=paths["jsonl"])
+    store.upsert(org)
+    store.flush()
+    registry.register(org)
+    apply_seed_values.apply("Tillamook", tmp_path)
+    return apply_seed_values.from_jsonable(json.loads(paths["jsonl"].read_text(encoding="utf-8")))
+
+
+def test_apply_clears_a_directory_website_and_its_text(registry: IdRegistry, tmp_path: Path) -> None:
+    org = _org(
+        name="Zz Shelter", website="https://www.bizapedia.com", address="1 Main St", notes="A shelter.",
+        mission="Search Companies", mission_source_url="https://www.bizapedia.com/", mission_file="x.txt",
+    )
+    before = ids.organization_id(org)
+    after = _applied(registry, tmp_path, org)
+    assert (after.website, after.mission, after.mission_source_url, after.mission_file) == (None, None, None, None)
+    assert (after.address, after.notes) == ("1 Main St", "A shelter.")
+    assert ids.organization_id(after) == before
+
+
+def test_apply_keeps_an_organizations_own_website_and_text(registry: IdRegistry, tmp_path: Path) -> None:
+    org = _org(name="Zz Shelter", website="https://zz.org", mission="We help.", mission_source_url="https://zz.org/")
+    after = _applied(registry, tmp_path, org)
+    assert (after.website, after.mission) == ("https://zz.org", "We help.")
+
+
+def test_directory_match_is_on_the_whole_domain() -> None:
+    """A nonprofit whose domain merely ends the same way is not a directory."""
+    from oregon_ngo_scraper.aggregators import is_noise_host
+
+    assert not is_noise_host("https://oregonphilanthropy.org")
+    assert is_noise_host("https://projects.propublica.org/nonprofits")

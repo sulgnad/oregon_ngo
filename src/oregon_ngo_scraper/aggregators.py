@@ -56,6 +56,10 @@ CHARITY_DATA_HOSTS: tuple[str, ...] = (
     "f990.org",
     "irs.gov",
     "opencorporates.com",
+    "bizapedia.com",
+    "checkmydonation.org",
+    "philanthropy.org",
+    "grantwatch.com",
 )
 
 SERVICE_DIRECTORY_HOSTS: tuple[str, ...] = (
@@ -84,7 +88,7 @@ OTHER_NOISE_HOSTS: tuple[str, ...] = (
     "ocadsv.org",  # the coalition that lists member DSV programs
 )
 
-#: Every host fragment the resolver and crawler should refuse.
+#: Every domain (with its subdomains) the resolver and crawler should refuse.
 NOISE_HOST_FRAGMENTS: tuple[str, ...] = (
     SOCIAL_HOSTS + CHARITY_DATA_HOSTS + SERVICE_DIRECTORY_HOSTS + OTHER_NOISE_HOSTS
 )
@@ -101,4 +105,5 @@ def is_noise_host(host_or_url: str) -> bool:
         return False
     if "://" in value:
         value = urlparse(value).netloc.lower()
-    return any(fragment in value for fragment in NOISE_HOST_FRAGMENTS)
+    host = value.split("/")[0].split(":")[0]
+    return any(host == domain or host.endswith("." + domain) for domain in NOISE_HOST_FRAGMENTS)

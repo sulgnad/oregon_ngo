@@ -14,7 +14,8 @@ Then rebuild the package with ``build_county_report.py`` as usual.
 
 Organizations in ``data/id_registry.csv`` keep their IDs whatever changes.
 Records with no research entry are rewritten unchanged. An organization under a
-research file's ``removed:`` list is dropped from its county.
+research file's ``removed:`` list is dropped from its county, and a website that is on the
+directory list is cleared along with any text read from it.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
 from oregon_ngo_scraper import geo  # noqa: E402
+from oregon_ngo_scraper.aggregators import is_noise_host  # noqa: E402
 from oregon_ngo_scraper.county_storage import county_paths  # noqa: E402
 from oregon_ngo_scraper.discovery.seeds import SeedDiscovery  # noqa: E402
 from oregon_ngo_scraper.models import Organization, OrgType, Topic  # noqa: E402
@@ -76,6 +78,19 @@ def seed_entries(county: str) -> dict[str, Organization]:
     return out
 
 
+def without_directory_values(org: Organization) -> Organization:
+    """Drop a website that is really a directory, and any text read from it.
+
+    A collection made before a site was added to the directory list can have
+    recorded it as an organization's own homepage.
+    """
+    if is_noise_host(org.website or ""):
+        org = replace(org, website=None)
+    if is_noise_host(org.mission_source_url or ""):
+        org = replace(org, mission=None, values=None, mission_source_url=None, mission_file=None)
+    return org
+
+
 def apply(county: str, output_dir: Path) -> list[str]:
     """Rewrite one county's tables; return the names of the records changed."""
     paths = county_paths(output_dir, county)
@@ -102,12 +117,12 @@ def apply(county: str, output_dir: Path) -> list[str]:
             changed.append(f"{record.name} (removed)")
             continue
         seed = seeds.get(record.name)
-        updated = record
+        cleaned = updated = without_directory_values(record)
         if seed:
             # The research values win; where the collected record came from
             # (discovered_via, source_urls) stays as the collection logged it.
             updated = replace(
-                seed.merge(record),
+                seed.merge(cleaned),
                 discovered_via=record.discovered_via,
                 source_urls=record.source_urls,
             )
