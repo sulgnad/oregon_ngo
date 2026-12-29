@@ -159,6 +159,7 @@ def write_workbook(
     path: Path,
     tables: dict[str, tuple[list[str], list[dict[str, str]]]],
     flagged: dict[str, list[bool]] | None = None,
+    flagged_cells: dict[str, tuple[str, list[bool]]] | None = None,
 ) -> None:
     """One .xlsx with a sheet per table, named and ordered as the example workbook.
 
@@ -166,12 +167,15 @@ def write_workbook(
     reformatted and a value starting with "=" is never run as a formula.
     ``flagged[key][i]`` marks data row ``i`` of that table for a light red
     background (used for organizations that are not hand-verified).
+    ``flagged_cells[key]`` is ``(column, marks)`` and does the same for that one
+    cell (used for an unconfirmed email on a verified row).
     """
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
 
     fill = PatternFill(fill_type="solid", start_color=UNVERIFIED_FILL, end_color=UNVERIFIED_FILL)
     flagged = flagged or {}
+    flagged_cells = flagged_cells or {}
 
     book = Workbook()
     book.remove(book.active)
@@ -184,12 +188,14 @@ def write_workbook(
         for row in rows:
             sheet.append([str(row.get(col, "") or "") for col in header])
         marks = flagged.get(key, [])
+        cell_column, cell_marks = flagged_cells.get(key, (None, []))
         for index, row_cells in enumerate(sheet.iter_rows(min_row=2)):
             highlight = index < len(marks) and marks[index]
-            for cell in row_cells:
+            highlight_cell = index < len(cell_marks) and cell_marks[index]
+            for column, cell in zip(header, row_cells):
                 if isinstance(cell.value, str) and cell.value.startswith("="):
                     cell.data_type = "s"
-                if highlight:
+                if highlight or (highlight_cell and column == cell_column):
                     cell.fill = fill
         sheet.freeze_panes = "A2"
         for index, col in enumerate(header, start=1):
@@ -442,7 +448,7 @@ def _flags(record: Record) -> list[str]:
     if record.loc.get("location_type") == relational.POSTAL_LOCATION_TYPE:
         flags.append("PO Box only (Postal location)")
     email = record.flat["Email"]
-    if email and _source(record, "email") == "pipeline":
+    if email and _unconfirmed_email(record):
         freemail = email.rsplit("@", 1)[-1].lower() in FREEMAIL
         flags.append("email not hand-verified" + (" (free-mail)" if freemail else ""))
     address = record.flat["Primary_Location_Address"]
@@ -453,6 +459,11 @@ def _flags(record: Record) -> list[str]:
     if not record.reproduces:
         flags.append("differs from current export code")
     return flags
+
+
+def _unconfirmed_email(record: Record) -> bool:
+    """True when the email came from the scraper and no one has checked it."""
+    return _source(record, "email") == "pipeline"
 
 
 def _categories(record: Record) -> list[str]:
@@ -533,7 +544,8 @@ def render_report(
     add(f"| `{stem}_validation.csv` | One row per organization: where each value came from, gaps and flags |")
     add(f"| `{stem}.xlsx` | The same five tables in one Excel workbook, one sheet each, named as in "
         "SNMP_Databse_Flow.xlsx: Map Database, (Main) Location Table, Organization Table, Service at Location, "
-        "Service Table. Rows of organizations that are not hand-verified have a light red background |")
+        "Service Table. Rows of organizations that are not hand-verified have a light red background; on a "
+        "verified row, a light red email cell means that email has not been confirmed |")
     if tribal:
         add(f"| `tribal/{stem}_tribal.xlsx` and `tribal/{stem}_tribal_*.csv` | The {len(tribal)} tribal government "
             "programs, kept out of the files above: the same tables and validation file, laid out the same way |")
@@ -660,8 +672,8 @@ def render_report(
     add("- `Operations_Status` is always \"Normal operations\", so the service changes above are not reflected in the export.")
     add(f"- The {len(snmp.MANUAL_COLUMNS)} Map Database columns this tool can't fill from public sources "
         "(hours, eligibility, parent organization and so on) are left blank for manual entry.")
-    add("- An address that is only a PO Box is exported as a Postal location: the Location table keeps the box, "
-        "and the Map Database's `Primary_Location_Address` is blank because a box can't be mapped.")
+    add("- An address that is only a PO Box is exported as a Postal location with a blank address: a box is "
+        "not a physical address, so it appears in none of the tables.")
     add("- `Org_Agency_Level` defaults to City for nonprofits, County for government and Tribal for tribal "
         "programs, unless a seed sets `agency_level`.")
     add("- Emails for government and tribal programs come only from the seed files; the pipeline does not "
@@ -768,17 +780,23 @@ def _write_package(output_dir: Path, stem: str, records: list[Record], first: di
     seen: set[str] = set()
     org_rows = []
     org_flags = []
+    org_email_flags = []
     for r in records:
         if r.org and r.org["organization_id"] not in seen:
             seen.add(r.org["organization_id"])
             org_rows.append(r.org)
             org_flags.append(not _verified(r))
+            org_email_flags.append(_unconfirmed_email(r))
     unverified = [not _verified(r) for r in records]
     flagged = {
         "flat": unverified,
         "locations": unverified,
         "organizations": org_flags,
         "service_at_location": [flag for r, flag in zip(records, unverified) for _ in r.sal],
+    }
+    flagged_cells = {
+        "flat": ("Email", [_unconfirmed_email(r) for r in records]),
+        "organizations": ("organziation_email", org_email_flags),
     }
     tables = {
         "flat": (first["flat_header"], [r.flat for r in records]),
@@ -790,7 +808,7 @@ def _write_package(output_dir: Path, stem: str, records: list[Record], first: di
     for key, (header, rows) in tables.items():
         _write_csv(paths[key], header, rows)
     _write_csv(paths["validation"], list(VALIDATION_COLUMNS), [_validation_row(r) for r in records])
-    write_workbook(paths["workbook"], tables, flagged=flagged)
+    write_workbook(paths["workbook"], tables, flagged=flagged, flagged_cells=flagged_cells)
     return paths
 
 

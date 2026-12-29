@@ -166,8 +166,9 @@ organizations:
 
   # Re-verified 2026-12-28 against two or more independent public sources:
   # 211info program listings, Tillamook County Pioneer reporting, an OHA
-  # October 2025 release and Cause IQ (EIN 93-1062448). The scraped staff
-  # email is not used.
+  # October 2025 release and Cause IQ (EIN 93-1062448). The email comes
+  # from the scraper and is unconfirmed; staff addresses are kept because at a
+  # small organization that person may be the point of contact.
   - name: "CARE Inc"
     aka: ["Community Action Resource Enterprises", "CARE"]
     website: "https://www.careinc.org"

@@ -77,7 +77,7 @@ DEFAULT_LOCATION_TYPE = "Physical"
 
 #: Used when the only known address is a PO Box, typically an organization
 #: whose office or shelter location is confidential. The Codebook says postal
-#: locations don't appear on the map but their data is still collected.
+#: locations don't appear on the map. The box itself is left out of the export.
 POSTAL_LOCATION_TYPE = "Postal"
 
 #: Allowed values are ``Active/Incative`` (sic). Rows are written only for
@@ -122,7 +122,9 @@ def to_location_row(org: Organization) -> dict[str, str]:
             ),
             "location_name": org.name or "",
             "location_description": services_summary(org),
-            "location_adress": org.address or "",
+            # A PO Box is never exported as an address; the Postal type records
+            # that a box is all that is known.
+            "location_adress": "" if is_postal_address(org.address) else (org.address or ""),
             "location_website": org.website or "",
             "location_phone": org.phone or "",
             "location_languages": DEFAULT_LANGUAGES,

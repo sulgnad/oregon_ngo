@@ -219,3 +219,33 @@ def test_tribal_package_goes_in_its_own_folder(tmp_path: Path, monkeypatch: pyte
     paths = report._write_package(folder, "pkg_tribal", [record], first)
     assert paths["workbook"] == tmp_path / "tribal" / "pkg_tribal.xlsx"
     assert paths["workbook"].exists() and paths["flat"].exists()
+
+
+def _verified_record(name: str, seeded_email: bool) -> "report.Record":
+    record = _record(name, "nonprofit")
+    record.flat = {"Org_Agency_Name": name, "Email": f"{name}@x.org"}
+    record.org = {"organization_id": name, "organziation_email": f"{name}@x.org"}
+    record.loc = {"location_id": name}
+    record.payload |= {"verification_status": "web_verified", "email": f"{name}@x.org"}
+    record.seed = {"email": f"{name}@x.org"} if seeded_email else {}
+    return record
+
+
+def test_unconfirmed_email_on_a_verified_row_gets_a_red_email_cell_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    openpyxl = pytest.importorskip("openpyxl")
+    monkeypatch.setattr(report, "_validation_row", lambda r: {})
+    first = {
+        "flat_header": ["Org_Agency_Name", "Email"],
+        "org_header": ["organization_id", "organziation_email"],
+        "loc_header": ["location_id"],
+    }
+    records = [_verified_record("confirmed", True), _verified_record("scraped", False)]
+    wb = openpyxl.load_workbook(report._write_package(tmp_path, "pkg", records, first)["workbook"])
+    for sheet in ("Map Database", "Organization Table"):
+        ws = wb[sheet]
+        assert ws["B3"].fill.fgColor.rgb.endswith(report.UNVERIFIED_FILL), sheet
+        assert ws["A3"].fill.fill_type is None, sheet
+        assert ws["B2"].fill.fill_type is None, sheet
+    assert wb["(Main) Location Table"]["A3"].fill.fill_type is None

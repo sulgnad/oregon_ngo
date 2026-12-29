@@ -115,8 +115,8 @@ def test_po_box_becomes_a_postal_location() -> None:
         _org(address="PO BOX 811, Philomath, OR 97370-0811")
     )
     assert row["location_type"] == "Postal"
-    # The box is still recorded; it is only kept off the map.
-    assert row["location_adress"] == "PO BOX 811, Philomath, OR 97370-0811"
+    # A box is not a place to visit, so it is never exported as the address.
+    assert row["location_adress"] == ""
 
 
 def test_street_address_stays_a_physical_location() -> None:

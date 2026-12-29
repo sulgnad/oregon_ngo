@@ -160,9 +160,9 @@ def is_postal_address(address: str | None) -> bool:
 
     A box is a real address but not a location anyone can visit or map. The
     Codebook's ``location_type`` has a ``Postal`` value for exactly this, and
-    says such locations don't show on the map, so the flat Map Database sheet
-    leaves ``Primary_Location_Address`` blank for them while the Location
-    table keeps the box (see :func:`.relational.to_location_row`).
+    says such locations don't show on the map, so both the flat Map Database
+    sheet and the Location table (see :func:`.relational.to_location_row`)
+    leave the address blank for them.
     """
     return bool(address) and bool(_POSTAL_ONLY_RE.match(address))
 
