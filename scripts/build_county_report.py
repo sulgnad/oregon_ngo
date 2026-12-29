@@ -47,7 +47,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import yaml  # noqa: E402
 
-from oregon_ngo_scraper import geo, relational, snmp  # noqa: E402
+from oregon_ngo_scraper import geo, id_registry, relational, snmp  # noqa: E402
 from oregon_ngo_scraper.county_storage import county_paths, county_slug  # noqa: E402
 from oregon_ngo_scraper.models import Organization, OrgType, Topic  # noqa: E402
 
@@ -461,6 +461,10 @@ def _flags(record: Record) -> list[str]:
     return flags
 
 
+def _in_id_list(record: Record) -> bool:
+    return bool(record.payload) and id_registry.active().contains(_org_from_payload(record.payload))
+
+
 def _unconfirmed_email(record: Record) -> bool:
     """True when the email came from the scraper and no one has checked it."""
     return _source(record, "email") == "pipeline"
@@ -720,6 +724,8 @@ def build(
         ("Location_IDs are unique", len(set(loc_ids)) == len(loc_ids), ""),
         ("All IDs are deterministic UUIDv5",
          all(uuid.UUID(i).version == 5 for i in loc_ids + org_ids), ""),
+        ("Every organization is in the ID list (run scripts/register_ids.py)",
+         all(_in_id_list(r) for r in records), f"{sum(_in_id_list(r) for r in records)}/{len(records)}"),
         ("Every location points to an existing organization", all(m["orphans"] == 0 for m in metas.values()), ""),
         ("Every row reproduces exactly with the current export code",
          all(r.reproduces for r in records), f"{sum(r.reproduces for r in records)}/{len(records)}"),

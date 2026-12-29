@@ -16,6 +16,14 @@ from oregon_ngo_scraper.protocols import HttpResponse, SearchResult
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 
+@pytest.fixture(autouse=True)
+def _empty_id_registry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests use organization names that are in the committed ID list."""
+    from oregon_ngo_scraper import id_registry
+
+    monkeypatch.setattr(id_registry, "_active", id_registry.IdRegistry([]))
+
+
 # ---------------------------------------------------------------------------
 # Fakes
 # ---------------------------------------------------------------------------

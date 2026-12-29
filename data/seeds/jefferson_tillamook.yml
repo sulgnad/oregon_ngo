@@ -22,10 +22,21 @@
 # address. Each URL below was confirmed to serve a page belonging to the named
 # organization. Where no trustworthy domain was found the field is omitted
 # rather than guessed:
-#   - Madras Gospel Mission: madrasgospelmission.org is no longer controlled by
-#     the mission and now serves unrelated spam. Needs a manual URL.
-#   - Jefferson County Faith Based Network, Rinehart Clinic and Community
-#     Action Team: no confirmable homepage at time of collection.
+#   - Community Action Team: no confirmable homepage at time of collection.
+
+# Organizations taken out by decision. scripts/apply_seed_values.py drops them
+# from the county's data; their IDs stay in data/id_registry.csv as retired.
+removed:
+  - name: "Madras Gospel Mission"
+    county: "Jefferson"
+    reason: >-
+      Merged into Jefferson County Faith Based Network in August 2022.
+      madrasgospelmission.org now serves unrelated spam. Removed 2026-12-28.
+  - name: "Family Access Network"
+    county: "Jefferson"
+    reason: >-
+      No office in the county: advocates work in Jefferson County schools, and
+      the only office is in Bend. Removed 2026-12-28.
 
 organizations:
   # ---------------------------------------------------------------- Jefferson
@@ -60,32 +71,44 @@ organizations:
       Confederated Tribes of Warm Springs housing program.
     verification_status: "web_verified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # wscat.org (office address, phone, email) and 211info. Kept in scope as a
+  # nonprofit with an office in the county: it is a HUD-approved housing
+  # counseling agency (wscat.org/hud-housing). Mail: Box 1419.
   - name: "Warm Springs Community Action Team"
     website: "https://wscat.org"
+    address: "1136 Paiute Ave, Warm Springs, OR 97761"
+    phone: "(541) 553-3148"
+    email: "info@wscat.org"
     city: "Warm Springs"
     county: "Jefferson"
     topics: ["housing"]
     org_type: "nonprofit"
     keywords: ["community action", "housing", "economic development"]
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # jcfbn.org (phones, email, EIN), 211info and the Homeless Leadership
+  # Coalition shelter list (shelter address). The address and phone are the
+  # Madras Shelter's; the admin office and LINC program are on (541) 475-4446.
+  # Madras Gospel Mission merged into it in August 2022 (Madras Pioneer,
+  # 2022-09-28), so its name is kept here as an aka. Mail: PO Box 416.
   - name: "Jefferson County Faith Based Network"
+    aka: ["Faith Based Network", "FBN", "Madras Gospel Mission"]
+    website: "https://www.jcfbn.org"
+    ein: "461018517"
+    address: "61 NW Oak St, Madras, OR 97741"
+    phone: "(458) 800-4208"
+    email: "networkcontact@jcfbn.org"
     city: "Madras"
     county: "Jefferson"
     topics: ["housing"]
     org_type: "nonprofit"
     keywords: ["emergency shelter", "housing", "faith based"]
     notes: >-
-      Coordinates warming shelter and emergency assistance in Madras.
-    verification_status: "unverified"
-
-  - name: "Madras Gospel Mission"
-    city: "Madras"
-    county: "Jefferson"
-    topics: ["housing"]
-    org_type: "nonprofit"
-    keywords: ["shelter", "meals", "houselessness"]
-    verification_status: "unverified"
+      Runs the Madras Shelter, with overnight beds, meals, showers and case
+      management for people experiencing homelessness in Jefferson County.
+    verification_status: "web_verified"
 
   # Re-verified 2026-12-28 against two or more independent public sources:
   # OHA local health department directory (current edition, which also gives
@@ -105,22 +128,16 @@ organizations:
       County health department; WIC and maternal-child health home visiting.
     verification_status: "web_verified"
 
-  - name: "Family Access Network"
-    aka: ["FAN"]
-    website: "https://familyaccessnetwork.org"
-    city: "Madras"
-    county: "Jefferson"
-    topics: ["housing"]
-    org_type: "nonprofit"
-    keywords: ["family support", "school based", "basic needs"]
-    notes: >-
-      School-based advocates connecting families to housing and basic needs;
-      serves Jefferson County schools alongside Deschutes and Crook.
-    verification_status: "unverified"
-
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # saving-grace.org contact page and 211info, which agree on the Madras office
+  # phone. NO STREET ADDRESS: both say to call for an appointment, so none is
+  # recorded even though a business directory lists one. The Bend
+  # administration office is on (541) 382-9227; helpline (541) 389-7021.
   - name: "Saving Grace"
     aka: ["Mary's Place", "Saving Grace Central Oregon"]
     website: "https://www.saving-grace.org"
+    phone: "(541) 475-1880"
+    email: "info@saving-grace.org"
     city: "Madras"
     county: "Jefferson"
     topics: ["dsv"]
@@ -129,10 +146,16 @@ organizations:
     notes: >-
       Tri-county (Deschutes/Crook/Jefferson) DSV provider. Included for
       Jefferson on the basis of a physical Madras office.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
+  # Re-verified 2026-12-28 against two or more independent public sources:
+  # neighborimpact.org contact page (Madras office address, phone, email) and
+  # 211info (address, phone).
   - name: "NeighborImpact"
     website: "https://www.neighborimpact.org"
+    address: "374 SW 5th St, Suite B, Madras, OR 97741"
+    phone: "(541) 548-2380"
+    email: "madras@neighborimpact.org"
     city: "Madras"
     county: "Jefferson"
     topics: ["housing"]
@@ -141,7 +164,7 @@ organizations:
     notes: >-
       Tri-county community action agency. Included for Jefferson on the basis
       of a physical Madras office.
-    verification_status: "unverified"
+    verification_status: "web_verified"
 
   # ---------------------------------------------------------------- Tillamook
   # Re-verified 2026-12-28 against two or more independent public sources:

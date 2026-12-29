@@ -12,9 +12,9 @@ value), and rewrites that county's tables with the normal export code.
 
 Then rebuild the package with ``build_county_report.py`` as usual.
 
-Rows whose address changes get a new Location_ID, and an organization whose
-website or EIN changes gets a new Organization_ID, as they would in a full
-collection. Records with no research entry are rewritten unchanged.
+Organizations in ``data/id_registry.csv`` keep their IDs whatever changes.
+Records with no research entry are rewritten unchanged. An organization under a
+research file's ``removed:`` list is dropped from its county.
 """
 
 from __future__ import annotations
@@ -25,6 +25,8 @@ import sys
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+
+import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
@@ -48,10 +50,24 @@ def from_jsonable(record: dict) -> Organization:
     return Organization(**data)
 
 
+def _seed_files(slug: str) -> list[Path]:
+    return [SEEDS / "counties" / f"{slug}.yml", SEEDS / "jefferson_tillamook.yml"]
+
+
+def removed_names(county: str) -> set[str]:
+    """Organizations the research files list as removed from ``county``."""
+    slug = geo.normalize_place(county)
+    names = set()
+    for path in _seed_files(slug):
+        data = (yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None) or {}
+        names |= {r["name"] for r in data.get("removed") or [] if geo.normalize_place(r.get("county")) == slug}
+    return names
+
+
 def seed_entries(county: str) -> dict[str, Organization]:
     """Research entries that apply to ``county``, by organization name."""
     slug = geo.normalize_place(county)
-    files = [SEEDS / "counties" / f"{slug}.yml", SEEDS / "jefferson_tillamook.yml"]
+    files = _seed_files(slug)
     out: dict[str, Organization] = {}
     for path in files:
         for org in SeedDiscovery(path).discover():
@@ -71,6 +87,7 @@ def apply(county: str, output_dir: Path) -> list[str]:
         if line.strip()
     ]
     seeds = seed_entries(county)
+    removed = removed_names(county)
     store = SnmpCsvStorage(
         paths["flat"],
         jsonl_path=paths["jsonl"],
@@ -81,6 +98,9 @@ def apply(county: str, output_dir: Path) -> list[str]:
     )
     changed = []
     for record in records:
+        if record.name in removed:
+            changed.append(f"{record.name} (removed)")
+            continue
         seed = seeds.get(record.name)
         updated = record
         if seed:

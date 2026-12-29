@@ -17,6 +17,10 @@ The organization's natural key is :func:`~.discovery.base.dedup_key`, which is
 already the pipeline's answer to "are these two records the same org?" —
 reusing it means two records that merge during collection cannot end up with
 divergent GUIDs.
+
+IDs already handed out are pinned in ``data/id_registry.csv``: an organization
+on that list keeps the keys it was first exported with, so a corrected address
+or a newly found website does not change them (see :mod:`.id_registry`).
 """
 
 from __future__ import annotations
@@ -50,12 +54,34 @@ def _normalize(value: str | None) -> str:
     return _NOISE_RE.sub(" ", (value or "").lower()).strip()
 
 
+def _pinned(org: Organization):
+    from . import id_registry  # imported here because it needs this module
+
+    return id_registry.active().find(org)
+
+
+def guid(namespace: uuid.UUID, key: str) -> str:
+    return str(uuid.uuid5(namespace, key))
+
+
 def organization_key(org: Organization) -> str:
-    """Natural key an organization's GUID is derived from."""
-    return dedup_key(org)
+    """Key the organization's GUID is hashed from: the pinned one if listed."""
+    entry = _pinned(org)
+    return entry.organization_key if entry else derived_organization_key(org)
 
 
 def location_key(org: Organization) -> str:
+    """Key the location's GUID is hashed from: the pinned one if listed."""
+    entry = _pinned(org)
+    return entry.location_key if entry else derived_location_key(org)
+
+
+def derived_organization_key(org: Organization) -> str:
+    """Natural key for an organization, from its current details."""
+    return dedup_key(org)
+
+
+def derived_location_key(org: Organization) -> str:
     """Natural key for the organization's primary location.
 
     Scoped by the organization key so that two organizations sharing a
@@ -66,15 +92,15 @@ def location_key(org: Organization) -> str:
     place = _normalize(org.address)
     if not place:
         place = _normalize(" ".join(filter(None, (org.city, org.county, org.state))))
-    return f"{organization_key(org)}|{place}"
+    return f"{derived_organization_key(org)}|{place}"
 
 
 def organization_id(org: Organization) -> str:
-    return str(uuid.uuid5(ORGANIZATION_NAMESPACE, organization_key(org)))
+    return guid(ORGANIZATION_NAMESPACE, organization_key(org))
 
 
 def location_id(org: Organization) -> str:
-    return str(uuid.uuid5(LOCATION_NAMESPACE, location_key(org)))
+    return guid(LOCATION_NAMESPACE, location_key(org))
 
 
 def service_at_location_id(org: Organization, service_id: str) -> str:
@@ -83,4 +109,4 @@ def service_at_location_id(org: Organization, service_id: str) -> str:
     Derived from the location key plus the Service Table key, so it is stable
     across runs and changes only if the location or the service does.
     """
-    return str(uuid.uuid5(SERVICE_AT_LOCATION_NAMESPACE, f"{location_key(org)}|{service_id}"))
+    return guid(SERVICE_AT_LOCATION_NAMESPACE, f"{location_key(org)}|{service_id}")
